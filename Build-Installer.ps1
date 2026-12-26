@@ -8,9 +8,9 @@ $ErrorActionPreference = "Stop"
 
 $appProject = Join-Path $PSScriptRoot "BookHub.App\BookHub.App.csproj"
 $readerProject = Join-Path $PSScriptRoot "AllReaderBook\AllReaderBook.csproj"
-$payloadDir = Join-Path $PSScriptRoot "Publish\ReaderHub_InstallerPayload_v3.65"
-$readerPayloadDir = Join-Path $PSScriptRoot "Publish\AllReaderBook_InstallerPayload_v0.9.02-beta"
-$installerSettingsDir = Join-Path $PSScriptRoot "Publish\ReaderHub_InstallerSettings_v3.65"
+$payloadDir = Join-Path $PSScriptRoot "Publish\ReaderHub_InstallerPayload_v7.0"
+$readerPayloadDir = Join-Path $PSScriptRoot "Publish\AllReaderBook_InstallerPayload_v0.9.03-beta"
+$installerSettingsDir = Join-Path $PSScriptRoot "Publish\ReaderHub_InstallerSettings_v7.0"
 
 if (-not (Test-Path $readerProject)) {
     throw "Reader project is missing: $readerProject"
@@ -75,6 +75,14 @@ Copy-Item $pdfium.FullName (Join-Path $readerPayloadDir "pdfium.dll") -Force
     $defaultReaderSettings,
     [System.Text.UTF8Encoding]::new($false))
 
+$modelDir = Join-Path $PSScriptRoot "model"
+if (Test-Path $modelDir) {
+    $destReaderModel = Join-Path $readerPayloadDir "model"
+    New-Item -ItemType Directory -Force -Path $destReaderModel | Out-Null
+    Copy-Item -Path "$modelDir\*" -Destination $destReaderModel -Recurse -Force
+    Write-Host "[OK] Bundled AI model into AllReaderBook installer payload" -ForegroundColor Green
+}
+
 if (-not $ReaderOnly) {
     # 2. Publish Combined ReaderHub Suite Payload (ReaderHub.exe + AllReaderBook.exe)
     Write-Host "Publishing self-contained ReaderHub Suite ($Runtime) to $payloadDir" -ForegroundColor Cyan
@@ -128,6 +136,13 @@ if (-not $ReaderOnly) {
     }
 
     Copy-Item $pdfium.FullName (Join-Path $payloadDir "pdfium.dll") -Force
+
+    if (Test-Path $modelDir) {
+        $destSuiteModel = Join-Path $payloadDir "model"
+        New-Item -ItemType Directory -Force -Path $destSuiteModel | Out-Null
+        Copy-Item -Path "$modelDir\*" -Destination $destSuiteModel -Recurse -Force
+        Write-Host "[OK] Bundled AI model into ReaderHub Suite installer payload" -ForegroundColor Green
+    }
 
     $settingsJson = "{`r`n  `"IsFirstRun`": true`r`n}"
     [System.IO.File]::WriteAllText(
@@ -194,7 +209,7 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup compilation for installer.iss failed with exit code $LASTEXITCODE"
         }
-        Write-Host "[SUCCESS] ReaderHub Suite Installer created: $(Join-Path $outputDir 'ReaderHub_Setup_v3.65_x64.exe')" -ForegroundColor Green
+        Write-Host "[SUCCESS] ReaderHub Suite Installer created: $(Join-Path $outputDir 'ReaderHub_Setup_v7.0_x64.exe')" -ForegroundColor Green
     }
 }
 finally {

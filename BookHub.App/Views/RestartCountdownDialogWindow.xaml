@@ -1,0 +1,98 @@
+<Window x:Class="BookHub.App.Views.RestartCountdownDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Перезавантаження програми — ReaderHub"
+        Icon="pack://application:,,,/Assets/AllReaderBook.ico"
+        Width="520" Height="275"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{DynamicResource BgPrimaryBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Border BorderBrush="{DynamicResource AccentBrush}"
+            BorderThickness="1.5"
+            CornerRadius="8"
+            Padding="22,18"
+            Background="{DynamicResource BgSecondaryBrush}"
+            Margin="10">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                <TextBlock Text="🔄" FontSize="22" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock x:Name="TitleTextBlock"
+                           Text="Структуру бібліотеки успішно оновлено!"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Description & Live Countdown -->
+            <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                <TextBlock x:Name="MessageTextBlock"
+                           Text="Для повного застосування нової ієрархії розділів, категорій та полиць програму буде автоматично перезавантажено через:"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,10" />
+
+                <Border Background="{DynamicResource BgCardBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="12,8"
+                        HorizontalAlignment="Center">
+                    <TextBlock x:Name="CountdownBadgeTextBlock"
+                               Text="30 сек"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Foreground="#38BDF8"
+                               HorizontalAlignment="Center" />
+                </Border>
+            </StackPanel>
+
+            <!-- ProgressBar -->
+            <ProgressBar x:Name="CountdownProgressBar"
+                         Grid.Row="2"
+                         Minimum="0"
+                         Maximum="30"
+                         Value="30"
+                         Height="6"
+                         Margin="0,12,0,14" />
+
+            <!-- Buttons -->
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="CancelRestartButton"
+                        Grid.Column="1"
+                        Style="{StaticResource ModernButtonStyle}"
+                        Content="✕ Відмінити перезавантаження"
+                        Click="CancelRestartButton_Click"
+                        Padding="14,7"
+                        FontSize="12.5"
+                        Margin="0,0,10,0" />
+
+                <Button x:Name="RestartNowButton"
+                        Grid.Column="2"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Content="🔄 Перезавантажити вже"
+                        Click="RestartNowButton_Click"
+                        Foreground="#FFFFFF"
+                        FontWeight="Bold"
+                        Padding="16,7"
+                        FontSize="12.5" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

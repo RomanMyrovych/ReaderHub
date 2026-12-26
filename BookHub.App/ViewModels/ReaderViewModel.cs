@@ -1,8 +1,11 @@
+using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using BookHub.App.Services;
@@ -10,6 +13,9 @@ using BookHub.Core.Data;
 using BookHub.Core.Models;
 using BookHub.Core.Parsers;
 using BookHub.Core.Pdf;
+
+using BookHub.Core.Ocr;
+using BookHub.Core.Printing;
 using BookHub.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -26,14 +32,18 @@ public partial class ContinuousPageViewModel : ObservableObject
     public int PageNumber { get; init; }
     [ObservableProperty] private BitmapSource? _pageBitmap;
     [ObservableProperty] private string _pageText = string.Empty;
+    [ObservableProperty] private FlowDocument? _pageDocument;
     [ObservableProperty] private AnnotationRecord? _bookmark;
 }
 
 public partial class DocumentTabViewModel : ObservableObject, IDisposable
 {
     private readonly LibraryDatabase _database;
+    private readonly UserSettingsService _settingsService;
+    public UserSettingsService SettingsService => _settingsService;
     private PdfDocumentSession? _pdfSession;
     private List<string> _textPages = [];
+    private FormattedBookDocument? _formattedDocument;
     private readonly Dictionary<int, BitmapSource> _pageBitmapCache = [];
     private readonly object _cacheLock = new();
     private CancellationTokenSource? _renderCts;
@@ -92,6 +102,9 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
     [ObservableProperty] private BitmapSource? _secondSpreadPageImage;
     [ObservableProperty] private string _currentPageText = string.Empty;
     [ObservableProperty] private string _secondSpreadPageText = string.Empty;
+    [ObservableProperty] private FlowDocument? _currentPageDocument;
+    [ObservableProperty] private FlowDocument? _secondSpreadPageDocument;
+    [ObservableProperty] private FlowDocument? _spreadFirstPageDocument;
 
     [ObservableProperty] private double _readingProgressPercent;
     [ObservableProperty] private string _memoryStatusText = "Кеш: поточна ±1";
@@ -102,15 +115,13 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
 
     public AnnotationRecord? FindBookmarkForPage(int page)
     {
-        return Annotations.LastOrDefault(a =>
-            (a.IsBookmark ||
-             (!string.IsNullOrEmpty(a.CommentText) && a.CommentText.Contains("закладк", StringComparison.OrdinalIgnoreCase)) ||
-             (!string.IsNullOrEmpty(a.QuoteText) && a.QuoteText.Contains("закладк", StringComparison.OrdinalIgnoreCase))) &&
-            a.PageNumber == page);
+        return Annotations.LastOrDefault(a => a.PageNumber == page && a.IsBookmark)
+            ?? Annotations.LastOrDefault(a => a.PageNumber == page);
     }
 
     public AnnotationRecord? CurrentPageBookmark => FindBookmarkForPage(CurrentPage);
     public AnnotationRecord? SecondSpreadPageBookmark => CurrentPage + 1 <= TotalPages ? FindBookmarkForPage(CurrentPage + 1) : null;
+    public int SecondSpreadPageNumber => CurrentPage + 1 <= TotalPages ? CurrentPage + 1 : -1;
     public double StickyBookmarkWidth => Math.Max(160, ComputedPageDisplayWidth * 0.30);
     public double StickySpreadBookmarkWidth => Math.Max(140, ComputedSpreadPageDisplayWidth * 0.30);
 
@@ -118,6 +129,7 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(CurrentPageBookmark));
         OnPropertyChanged(nameof(SecondSpreadPageBookmark));
+        OnPropertyChanged(nameof(SecondSpreadPageNumber));
         OnPropertyChanged(nameof(StickyBookmarkWidth));
         OnPropertyChanged(nameof(StickySpreadBookmarkWidth));
         foreach (var p in ContinuousWindowPages)
@@ -133,12 +145,16 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
         _ => $"{Math.Round(ZoomLevel * 100)}%"
     };
 
-    public DocumentTabViewModel(BookRecord book, LibraryDatabase database, string initialZoomMode = "FitWidth", ReaderViewMode initialViewMode = ReaderViewMode.ContinuousVertical, bool isSmartPdfColorFilterEnabled = true)
+    private bool _isAutoCropMarginsEnabled;
+
+    public DocumentTabViewModel(BookRecord book, LibraryDatabase database, UserSettingsService settingsService, string initialZoomMode = "FitWidth", ReaderViewMode initialViewMode = ReaderViewMode.ContinuousVertical, bool isSmartPdfColorFilterEnabled = true, bool isAutoCropMarginsEnabled = false)
     {
         Book = book;
         _database = database;
+        _settingsService = settingsService;
         _viewMode = initialViewMode;
         _isSmartPdfColorFilterEnabled = isSmartPdfColorFilterEnabled;
+        _isAutoCropMarginsEnabled = isAutoCropMarginsEnabled;
         CurrentPage = Math.Max(1, book.CurrentPage);
         PageJumpInput = CurrentPage.ToString();
         _zoomMode = string.IsNullOrWhiteSpace(initialZoomMode) ? "FitWidth" : initialZoomMode;
@@ -153,6 +169,21 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
         {
             if (_isSmartPdfColorFilterEnabled == value) return;
             _isSmartPdfColorFilterEnabled = value;
+            OnPropertyChanged();
+            if (IsPdfMode)
+            {
+                _ = ClearCacheAndReloadThemeAsync();
+            }
+        }
+    }
+
+    public bool IsAutoCropMarginsEnabled
+    {
+        get => _isAutoCropMarginsEnabled;
+        set
+        {
+            if (_isAutoCropMarginsEnabled == value) return;
+            _isAutoCropMarginsEnabled = value;
             OnPropertyChanged();
             if (IsPdfMode)
             {
@@ -264,6 +295,10 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
         }
 
         ContinuousPageItemHeight = Math.Max(360, ComputedPageDisplayWidth * (792.0 / 612.0) + 34);
+        if (IsTextMode)
+        {
+            UpdateTextPagesForCurrentMode();
+        }
     }
 
     private int CalculateTargetRenderPixelWidth()
@@ -331,12 +366,14 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
                 IsPdfMode = false;
                 IsTextMode = true;
 
-                var (pages, toc) = await Task.Run(() => BookFormatParser.LoadDocumentPaginatedContent(Book.FilePath));
+                var formattedDoc = await Task.Run(() => BookFormatParser.LoadFormattedDocument(Book.FilePath));
                 if (lifecycleVersion != Volatile.Read(ref _lifecycleVersion))
                     return;
-                _textPages = pages;
+
+                _formattedDocument = formattedDoc;
+                _textPages = formattedDoc.Chapters.Select(c => c.PlainText).ToList();
                 _documentInitialized = true;
-                bool isRasterContainer = ext is ".cbz" or ".cbr" or ".djvu";
+                bool isRasterContainer = ext is ".cbz" or ".cbr";
                 HasTextLayer = !isRasterContainer &&
                                _textPages.Any(p => !string.IsNullOrWhiteSpace(p) &&
                                                    p.Any(c => !char.IsWhiteSpace(c) && !char.IsControl(c)));
@@ -345,17 +382,28 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
                 PageJumpInput = CurrentPage.ToString();
 
                 TableOfContents.Clear();
-                foreach (var item in toc) TableOfContents.Add(item);
+                foreach (var item in formattedDoc.Toc) TableOfContents.Add(item);
 
                 RecalculatePageLayout();
 
                 sw.Stop();
                 LoadTimeText = $"Відкрито за {sw.Elapsed.TotalMilliseconds:0} мс • Потоковий {Book.FormatBadge} ({Book.DetectedEncoding})";
 
-                await RefreshActiveViewAsync();
+                try
+                {
+                    await RefreshActiveViewAsync();
+                }
+                catch (Exception viewEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"RefreshActiveView error: {viewEx.Message}");
+                }
             }
 
-            UpdateProgressMetrics();
+            try
+            {
+                UpdateProgressMetrics();
+            }
+            catch { }
         }
         catch (Exception ex)
         {
@@ -412,12 +460,23 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
             return;
 
         ContinuousWindowPages.Clear();
+        var typo = IsTextMode ? GetCurrentTypographySettings() : null;
         for (int page = 1; page <= TotalPages; page++)
         {
+            FlowDocument? pageDoc = null;
+            if (IsTextMode && typo != null)
+            {
+                if (_formattedDocument != null && page <= _formattedDocument.Chapters.Count)
+                {
+                    pageDoc = FlowDocumentBuilder.BuildDocument(_formattedDocument.Chapters[page - 1], _formattedDocument.Images, typo);
+                }
+            }
+
             ContinuousWindowPages.Add(new ContinuousPageViewModel
             {
                 PageNumber = page,
                 PageText = IsTextMode && page <= _textPages.Count ? _textPages[page - 1] : string.Empty,
+                PageDocument = pageDoc,
                 Bookmark = FindBookmarkForPage(page)
             });
         }
@@ -510,29 +569,201 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void UpdateTextPagesForCurrentMode()
+    public string? ActiveHighlightQuery { get; set; }
+
+    public TypographySettings GetCurrentTypographySettings()
     {
-        if (_textPages.Count == 0)
+        return new TypographySettings
         {
-            CurrentPageText = "Документ порожній.";
-            SecondSpreadPageText = string.Empty;
-            return;
+            FontFamily = _settingsService.Current.TextFontFamily,
+            FontSize = TextFontSize,
+            LineHeightMultiplier = _settingsService.Current.TextLineHeightMultiplier,
+            ParagraphSpacing = _settingsService.Current.TextParagraphSpacing,
+            Alignment = _settingsService.Current.TextAlignment == "Left" ? TextAlignment.Left : TextAlignment.Justify,
+            ForegroundBrush = Application.Current?.TryFindResource("ReaderPageTextBrush") as Brush,
+            HighlightSearchQuery = ActiveHighlightQuery
+        };
+    }
+
+    public BitmapSource? RenderCleanPrintPageBitmap(int pageNumber)
+    {
+        if (!IsPdfMode || _pdfSession == null || pageNumber < 1 || pageNumber > TotalPages)
+            return null;
+
+        try
+        {
+            var buf = _pdfSession.RenderPageBgra(
+                pageNumber,
+                zoom: 1.5,
+                maxWidthPx: 1800,
+                backgroundArgb: 0xFFFFFFFFu,
+                isDarkTheme: false);
+
+            var bmp = BitmapSource.Create(
+                buf.Width,
+                buf.Height,
+                96,
+                96,
+                PixelFormats.Bgra32,
+                null,
+                buf.Pixels,
+                buf.Stride);
+            bmp.Freeze();
+            return bmp;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public string GetPageExtractText(int pageNumber)
+    {
+        if (pageNumber < 1 || pageNumber > TotalPages)
+            return string.Empty;
+
+        if (IsPdfMode && _pdfSession != null)
+        {
+            try
+            {
+                return _pdfSession.ExtractPageText(pageNumber);
+            }
+            catch
+            {
+                return string.Empty;
+            }
         }
 
-        int idx1 = Math.Clamp(CurrentPage - 1, 0, _textPages.Count - 1);
-        CurrentPageText = _textPages[idx1];
+        if (_formattedDocument != null && pageNumber - 1 < _formattedDocument.Chapters.Count)
+        {
+            return _formattedDocument.Chapters[pageNumber - 1].PlainText;
+        }
 
-        int idx2 = idx1 + 1;
-        SecondSpreadPageText = idx2 < _textPages.Count ? _textPages[idx2] : "— Кінець документа —";
+        if (pageNumber - 1 < _textPages.Count)
+        {
+            return _textPages[pageNumber - 1];
+        }
+
+        return string.Empty;
+    }
+
+    public void RebuildFormattedDocuments()
+    {
+        if (!IsTextMode) return;
+        UpdateTextPagesForCurrentMode();
+        if (IsContinuousVerticalMode)
+        {
+            var typo = GetCurrentTypographySettings();
+            for (int i = 0; i < ContinuousWindowPages.Count; i++)
+            {
+                if (_formattedDocument != null && i < _formattedDocument.Chapters.Count)
+                {
+                    ContinuousWindowPages[i].PageDocument = FlowDocumentBuilder.BuildDocument(_formattedDocument.Chapters[i], _formattedDocument.Images, typo);
+                }
+            }
+        }
+    }
+
+    private void UpdateTextPagesForCurrentMode()
+    {
+        if (_formattedDocument == null || _formattedDocument.Chapters.Count == 0)
+        {
+            if (_textPages.Count == 0)
+            {
+                CurrentPageText = "Документ порожній.";
+                CurrentPageDocument = null;
+                SpreadFirstPageDocument = null;
+                SecondSpreadPageText = string.Empty;
+                SecondSpreadPageDocument = null;
+                return;
+            }
+        }
 
         if (IsContinuousVerticalMode)
         {
+            // In Continuous mode, each item in ContinuousWindowPages has its own FlowDocument.
+            // Clear single/spread page documents to avoid duplicate ownership exceptions.
+            CurrentPageDocument = null;
+            SpreadFirstPageDocument = null;
+            SecondSpreadPageDocument = null;
             EnsureContinuousPageItems();
-            for (int p = 1; p <= TotalPages; p++)
-                ContinuousWindowPages[p - 1].PageText = _textPages[p - 1];
+            int current = Math.Clamp(CurrentPage, 1, Math.Max(1, TotalPages));
+            if (current <= _textPages.Count)
+                CurrentPageText = _textPages[current - 1];
+            MemoryStatusText = $"Поточна сторінка {current} / {TotalPages}";
+            return;
         }
 
-        MemoryStatusText = $"Потокова сторінка {CurrentPage} / {TotalPages}";
+        var typo = GetCurrentTypographySettings();
+
+        if (IsTwoPageSpreadMode)
+        {
+            CurrentPageDocument = null; // Unbind single page viewer
+
+            if (_formattedDocument != null && _formattedDocument.Chapters.Count > 0)
+            {
+                int idx1 = Math.Clamp(CurrentPage - 1, 0, _formattedDocument.Chapters.Count - 1);
+                var ch1 = _formattedDocument.Chapters[idx1];
+                CurrentPageText = ch1.PlainText;
+                SpreadFirstPageDocument = FlowDocumentBuilder.BuildDocument(ch1, _formattedDocument.Images, typo);
+
+                int idx2 = idx1 + 1;
+                if (idx2 < _formattedDocument.Chapters.Count)
+                {
+                    var ch2 = _formattedDocument.Chapters[idx2];
+                    SecondSpreadPageText = ch2.PlainText;
+                    SecondSpreadPageDocument = FlowDocumentBuilder.BuildDocument(ch2, _formattedDocument.Images, typo);
+                }
+                else
+                {
+                    SecondSpreadPageText = "— Кінець документа —";
+                    SecondSpreadPageDocument = null;
+                }
+            }
+            else
+            {
+                int idx1 = Math.Clamp(CurrentPage - 1, 0, _textPages.Count - 1);
+                CurrentPageText = _textPages[idx1];
+                var ch1 = new FormattedChapter { Title = $"Розділ {idx1 + 1}", ChapterNumber = idx1 + 1, Blocks = [RichBlock.Paragraph(new RichInline(_textPages[idx1]))], PlainText = _textPages[idx1] };
+                SpreadFirstPageDocument = FlowDocumentBuilder.BuildDocument(ch1, new Dictionary<string, byte[]>(), typo);
+
+                int idx2 = idx1 + 1;
+                if (idx2 < _textPages.Count)
+                {
+                    SecondSpreadPageText = _textPages[idx2];
+                    var ch2 = new FormattedChapter { Title = $"Розділ {idx2 + 1}", ChapterNumber = idx2 + 1, Blocks = [RichBlock.Paragraph(new RichInline(_textPages[idx2]))], PlainText = _textPages[idx2] };
+                    SecondSpreadPageDocument = FlowDocumentBuilder.BuildDocument(ch2, new Dictionary<string, byte[]>(), typo);
+                }
+                else
+                {
+                    SecondSpreadPageText = "— Кінець документа —";
+                    SecondSpreadPageDocument = null;
+                }
+            }
+        }
+        else // Single Page Mode
+        {
+            SpreadFirstPageDocument = null;
+            SecondSpreadPageDocument = null;
+
+            if (_formattedDocument != null && _formattedDocument.Chapters.Count > 0)
+            {
+                int idx1 = Math.Clamp(CurrentPage - 1, 0, _formattedDocument.Chapters.Count - 1);
+                var ch1 = _formattedDocument.Chapters[idx1];
+                CurrentPageText = ch1.PlainText;
+                CurrentPageDocument = FlowDocumentBuilder.BuildDocument(ch1, _formattedDocument.Images, typo);
+            }
+            else
+            {
+                int idx1 = Math.Clamp(CurrentPage - 1, 0, _textPages.Count - 1);
+                CurrentPageText = _textPages[idx1];
+                var ch1 = new FormattedChapter { Title = $"Розділ {idx1 + 1}", ChapterNumber = idx1 + 1, Blocks = [RichBlock.Paragraph(new RichInline(_textPages[idx1]))], PlainText = _textPages[idx1] };
+                CurrentPageDocument = FlowDocumentBuilder.BuildDocument(ch1, new Dictionary<string, byte[]>(), typo);
+            }
+        }
+
+        EnsureContinuousPageItems();
+        MemoryStatusText = $"Поточна сторінка {CurrentPage} / {TotalPages}";
     }
 
     private async Task RenderPdfPagesForCurrentModeAsync()
@@ -626,11 +857,28 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
             var bmp = BitmapSource.Create(buf.Width, buf.Height, 96, 96, PixelFormats.Bgra32, null, buf.Pixels, buf.Stride);
             bmp.Freeze();
 
+            BitmapSource finalBmp = bmp;
+            if (_isAutoCropMarginsEnabled && _pdfSession != null)
+            {
+                var crop = _pdfSession.GetPageCropBox(pageNumber);
+                if (crop.Width < 0.99 || crop.Height < 0.99 || crop.X > 0.01 || crop.Y > 0.01)
+                {
+                    int cropX = Math.Clamp((int)Math.Round(crop.X * bmp.PixelWidth), 0, Math.Max(0, bmp.PixelWidth - 1));
+                    int cropY = Math.Clamp((int)Math.Round(crop.Y * bmp.PixelHeight), 0, Math.Max(0, bmp.PixelHeight - 1));
+                    int cropW = Math.Clamp((int)Math.Round(crop.Width * bmp.PixelWidth), 1, bmp.PixelWidth - cropX);
+                    int cropH = Math.Clamp((int)Math.Round(crop.Height * bmp.PixelHeight), 1, bmp.PixelHeight - cropY);
+
+                    var cropped = new CroppedBitmap(bmp, new Int32Rect(cropX, cropY, cropW, cropH));
+                    cropped.Freeze();
+                    finalBmp = cropped;
+                }
+            }
+
             lock (_cacheLock)
             {
-                _pageBitmapCache[pageNumber] = bmp;
+                _pageBitmapCache[pageNumber] = finalBmp;
             }
-            return bmp;
+            return finalBmp;
         }
         catch
         {
@@ -706,12 +954,106 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
         await RefreshActiveViewAsync();
     }
 
+    private readonly ConcurrentDictionary<int, IReadOnlyList<PdfPageLinkInfo>> _pageLinksCache = new();
+
+    public PdfNormalizedRect GetPageCropBox(int pageNumber)
+    {
+        if (!IsPdfMode || !_isAutoCropMarginsEnabled || _pdfSession == null || pageNumber < 1 || pageNumber > TotalPages)
+            return new PdfNormalizedRect(0, 0, 1.0, 1.0);
+
+        return _pdfSession.GetPageCropBox(pageNumber);
+    }
+
+    public IReadOnlyList<PdfPageLinkInfo> GetPageLinks(int pageNumber)
+    {
+        if (!IsPdfMode || _pdfSession == null || pageNumber < 1 || pageNumber > TotalPages)
+            return [];
+
+        return _pageLinksCache.GetOrAdd(pageNumber, p => _pdfSession.GetPageLinks(p));
+    }
+
+    public Task<BitmapSource?> RenderPreviewSnippetAsync(int targetPage, double targetNormY)
+    {
+        if (!IsPdfMode || _pdfSession == null || targetPage < 1 || targetPage > TotalPages)
+            return Task.FromResult<BitmapSource?>(null);
+
+        return Task.Run(() =>
+        {
+            try
+            {
+                int pw = 480;
+                int ph = 240;
+                var buf = _pdfSession.RenderPreviewRegionBgra(targetPage, targetNormY, pw, ph);
+                if (buf == null || buf.Pixels.Length == 0) return null;
+
+                var wbm = new WriteableBitmap(buf.Width, buf.Height, 96, 96, PixelFormats.Bgra32, null);
+                wbm.Lock();
+                Marshal.Copy(buf.Pixels, 0, wbm.BackBuffer, buf.Pixels.Length);
+                wbm.AddDirtyRect(new Int32Rect(0, 0, buf.Width, buf.Height));
+                wbm.Unlock();
+                wbm.Freeze();
+                return (BitmapSource)wbm;
+            }
+            catch
+            {
+                return null;
+            }
+        });
+    }
+
+    public async Task<OcrRecognitionResult> RecognizeRegionOcrAsync(int pageNumber, PdfNormalizedRect normRegion, string? langTag = null)
+    {
+        if (!IsPdfMode || _pdfSession == null || pageNumber < 1 || pageNumber > TotalPages)
+            return OcrRecognitionResult.Failed("Документ недоступний для OCR.");
+
+        var buffer = await Task.Run(() => _pdfSession.RenderPageExactRegionBgra(pageNumber, normRegion, scale: 3.0));
+        if (buffer == null || buffer.Pixels.Length == 0)
+            return OcrRecognitionResult.Failed("Не вдалося відрендерити область для OCR.");
+
+        return await WindowsOcrService.Instance.RecognizeAsync(buffer.Pixels, buffer.Width, buffer.Height, langTag);
+    }
+
+    public async Task<BitmapSource?> RenderRegionBitmapAsync(int pageNumber, PdfNormalizedRect normRegion)
+    {
+        if (!IsPdfMode || _pdfSession == null || pageNumber < 1 || pageNumber > TotalPages)
+            return null;
+
+        var buffer = await Task.Run(() => _pdfSession.RenderPageExactRegionBgra(pageNumber, normRegion, scale: 2.0));
+        if (buffer == null || buffer.Pixels.Length == 0)
+            return null;
+
+        var bmp = BitmapSource.Create(buffer.Width, buffer.Height, 96, 96, PixelFormats.Bgra32, null, buffer.Pixels, buffer.Stride);
+        bmp.Freeze();
+        return bmp;
+    }
+
+    public async Task AddOcrAnnotationAsync(int pageNumber, string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var note = new AnnotationRecord
+        {
+            BookId = Book.Id,
+            PageNumber = pageNumber,
+            ScrollOffset = SavedScrollOffset,
+            QuoteText = text.Length > 100 ? text[..97] + "..." : text,
+            CommentText = text,
+            HighlightColor = "#38BDF8",
+            IsBookmark = false,
+            CreatedAt = DateTime.Now
+        };
+        note.Id = await _database.AddAnnotationAsync(note);
+        Annotations.Add(note);
+        NotifyBookmarkChanged();
+        await SaveProgressAsync();
+    }
+
     public async Task ClearCacheAndReloadThemeAsync()
     {
         lock (_cacheLock)
         {
             _pageBitmapCache.Clear();
         }
+        RebuildFormattedDocuments();
         await RefreshActiveViewAsync();
     }
 
@@ -737,11 +1079,126 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
     public bool IsSuspended => _isSuspended;
 }
 
+public sealed record ReaderNavLocation(int Page, double ScrollOffset);
+
 public partial class ReaderViewModel : ObservableObject, IDisposable
 {
+    private readonly Stack<ReaderNavLocation> _navBackStack = new();
+    private readonly Stack<ReaderNavLocation> _navForwardStack = new();
+    [ObservableProperty] private bool _canNavigateBack;
+    [ObservableProperty] private bool _canNavigateForward;
+    [ObservableProperty] private bool _isSnippingToolActive;
+    [ObservableProperty] private bool _isToolsDrawerOpen;
+    private bool _isToolsDrawerHovered;
+    private bool _isToolsDrawerPinned;
+
+    public bool AreAnyToolsActive =>
+        IsSnippingToolActive || IsTextSelectionMode || IsTypographyMenuOpen;
+
+    public string ToolsDrawerArrowGlyph => IsToolsDrawerOpen ? "▲" : "▼";
+
+    public void SetToolsDrawerHovered(bool hovered)
+    {
+        _isToolsDrawerHovered = hovered;
+        UpdateToolsDrawerState();
+    }
+
+    public void ToggleToolsDrawerManual()
+    {
+        if (IsToolsDrawerOpen)
+        {
+            _isToolsDrawerPinned = false;
+            _isToolsDrawerHovered = false;
+            IsToolsDrawerOpen = false;
+        }
+        else
+        {
+            _isToolsDrawerPinned = true;
+            IsToolsDrawerOpen = true;
+        }
+        OnPropertyChanged(nameof(ToolsDrawerArrowGlyph));
+    }
+
+    public void UpdateToolsDrawerState()
+    {
+        bool shouldBeOpen = _isToolsDrawerPinned || _isToolsDrawerHovered || AreAnyToolsActive;
+        if (IsToolsDrawerOpen != shouldBeOpen)
+        {
+            IsToolsDrawerOpen = shouldBeOpen;
+            OnPropertyChanged(nameof(ToolsDrawerArrowGlyph));
+        }
+    }
+
+    partial void OnIsSnippingToolActiveChanged(bool value)
+    {
+        OnPropertyChanged(nameof(AreAnyToolsActive));
+        UpdateToolsDrawerState();
+    }
+    public IReadOnlyList<OcrLanguageOption> AvailableOcrLanguages => WindowsOcrService.Instance.AvailableLanguages;
+
+    [RelayCommand]
+    private void ToggleSnippingTool()
+    {
+        IsSnippingToolActive = !IsSnippingToolActive;
+    }
+
+    public async Task NavigateWithHistoryAsync(int targetPage, double targetNormY = 0)
+    {
+        if (ActiveTab == null) return;
+
+        var curLoc = new ReaderNavLocation(ActiveTab.CurrentPage, ActiveTab.SavedScrollOffset);
+        _navBackStack.Push(curLoc);
+        _navForwardStack.Clear();
+        UpdateNavStackProperties();
+
+        double? customOffset = null;
+        if (ActiveTab.IsContinuousVerticalMode && targetNormY >= 0)
+        {
+            customOffset = Math.Max(0, (targetPage - 1) * ActiveTab.ContinuousPageItemHeight + targetNormY * ActiveTab.ContinuousPageItemHeight);
+        }
+
+        await ActiveTab.GoToPageAsync(targetPage);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanNavigateBack))]
+    private async Task NavigateBackAsync()
+    {
+        if (ActiveTab == null || _navBackStack.Count == 0) return;
+
+        var curLoc = new ReaderNavLocation(ActiveTab.CurrentPage, ActiveTab.SavedScrollOffset);
+        _navForwardStack.Push(curLoc);
+
+        var prevLoc = _navBackStack.Pop();
+        UpdateNavStackProperties();
+
+        await ActiveTab.GoToPageAsync(prevLoc.Page);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanNavigateForward))]
+    private async Task NavigateForwardAsync()
+    {
+        if (ActiveTab == null || _navForwardStack.Count == 0) return;
+
+        var curLoc = new ReaderNavLocation(ActiveTab.CurrentPage, ActiveTab.SavedScrollOffset);
+        _navBackStack.Push(curLoc);
+
+        var nextLoc = _navForwardStack.Pop();
+        UpdateNavStackProperties();
+
+        await ActiveTab.GoToPageAsync(nextLoc.Page);
+    }
+
+    public void UpdateNavStackProperties()
+    {
+        CanNavigateBack = _navBackStack.Count > 0;
+        CanNavigateForward = _navForwardStack.Count > 0;
+        NavigateBackCommand.NotifyCanExecuteChanged();
+        NavigateForwardCommand.NotifyCanExecuteChanged();
+    }
     private const int MaximumOpenTabs = 20;
     private readonly LibraryDatabase _database;
     private readonly UserSettingsService _settingsService;
+    public UserSettingsService SettingsService => _settingsService;
     private double _lastKnownViewportWidth = 960;
     private double _lastKnownViewportHeight = 760;
     private bool _wasTocVisibleBeforeFullScreen = true;
@@ -788,6 +1245,25 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isAnnotationsVisible = true;
     [ObservableProperty] private bool _isTextSelectionMode;
     [ObservableProperty] private bool _isSmartPdfColorFilterEnabled = true;
+    [ObservableProperty] private bool _isAutoCropMarginsEnabled;
+    [ObservableProperty] private string _textFontFamily = "Georgia";
+    [ObservableProperty] private double _textLineHeightMultiplier = 1.5;
+    [ObservableProperty] private double _textParagraphSpacing = 10.0;
+    [ObservableProperty] private string _textAlignment = "Justify";
+    [ObservableProperty] private bool _isTypographyMenuOpen;
+
+    public IReadOnlyList<string> AvailableFontFamilies { get; } =
+    [
+        "Georgia",
+        "Segoe UI",
+        "Palatino Linotype",
+        "Book Antiqua",
+        "Times New Roman",
+        "Calibri",
+        "Arial",
+        "Cascadia Code",
+        "Consolas"
+    ];
 
     // In-document search state
     [ObservableProperty] private string _searchQuery = string.Empty;
@@ -810,6 +1286,8 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
             _isTextSelectionMode = false;
             OnPropertyChanged(nameof(IsTextSelectionMode));
         }
+        OnPropertyChanged(nameof(AreAnyToolsActive));
+        UpdateToolsDrawerState();
     }
 
     [RelayCommand]
@@ -839,6 +1317,11 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
         _settingsService = settingsService;
         _selectedThemeName = _settingsService.Current.ThemeName;
         _isSmartPdfColorFilterEnabled = _settingsService.Current.IsSmartPdfColorFilterEnabled;
+        _isAutoCropMarginsEnabled = _settingsService.Current.IsAutoCropMarginsEnabled;
+        _textFontFamily = _settingsService.Current.TextFontFamily;
+        _textLineHeightMultiplier = _settingsService.Current.TextLineHeightMultiplier;
+        _textParagraphSpacing = _settingsService.Current.TextParagraphSpacing;
+        _textAlignment = _settingsService.Current.TextAlignment;
 
         string savedZoomMode = string.IsNullOrWhiteSpace(_settingsService.Current.ReaderZoomMode)
             ? "FitWidth"
@@ -859,7 +1342,7 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
         AddRecentFile(initialBook.FilePath);
         RefreshRecentFilesValidation();
 
-        var firstTab = new DocumentTabViewModel(initialBook, _database, _selectedZoomPreset.Key, initialViewMode, _isSmartPdfColorFilterEnabled);
+        var firstTab = new DocumentTabViewModel(initialBook, _database, _settingsService, _selectedZoomPreset.Key, initialViewMode, _isSmartPdfColorFilterEnabled, _isAutoCropMarginsEnabled);
         OpenTabs.Add(firstTab);
         ActiveTab = firstTab;
         SecondarySplitTab = firstTab;
@@ -874,6 +1357,25 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
             tab.IsSmartPdfColorFilterEnabled = value;
         }
         FocusViewportRequested?.Invoke();
+    }
+
+    partial void OnIsAutoCropMarginsEnabledChanged(bool value)
+    {
+        _settingsService.Current.IsAutoCropMarginsEnabled = value;
+        _settingsService.Save();
+        foreach (var tab in OpenTabs)
+        {
+            tab.IsAutoCropMarginsEnabled = value;
+        }
+        FocusViewportRequested?.Invoke();
+        OnPropertyChanged(nameof(AreAnyToolsActive));
+        UpdateToolsDrawerState();
+    }
+
+    [RelayCommand]
+    private void ToggleAutoCropMargins()
+    {
+        IsAutoCropMarginsEnabled = !IsAutoCropMarginsEnabled;
     }
 
     partial void OnSelectedViewModePresetChanged(ViewModePresetOption value)
@@ -948,6 +1450,68 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
         }
     }
 
+    partial void OnTextFontFamilyChanged(string value)
+    {
+        _settingsService.Current.TextFontFamily = value;
+        _settingsService.Save();
+        ActiveTab?.RebuildFormattedDocuments();
+    }
+
+    partial void OnTextLineHeightMultiplierChanged(double value)
+    {
+        _settingsService.Current.TextLineHeightMultiplier = value;
+        _settingsService.Save();
+        ActiveTab?.RebuildFormattedDocuments();
+    }
+
+    partial void OnTextParagraphSpacingChanged(double value)
+    {
+        _settingsService.Current.TextParagraphSpacing = value;
+        _settingsService.Save();
+        ActiveTab?.RebuildFormattedDocuments();
+    }
+
+    partial void OnTextAlignmentChanged(string value)
+    {
+        _settingsService.Current.TextAlignment = value;
+        _settingsService.Save();
+        ActiveTab?.RebuildFormattedDocuments();
+    }
+
+    partial void OnIsTypographyMenuOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(AreAnyToolsActive));
+        UpdateToolsDrawerState();
+    }
+
+    [RelayCommand]
+    private void ToggleTypographyMenu()
+    {
+        IsTypographyMenuOpen = !IsTypographyMenuOpen;
+    }
+
+    [RelayCommand]
+    private void SetLineHeightMultiplier(object? param)
+    {
+        if (param is double d) TextLineHeightMultiplier = d;
+        else if (param is string s && double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double parsed))
+            TextLineHeightMultiplier = parsed;
+    }
+
+    [RelayCommand]
+    private void SetTextAlignment(string align)
+    {
+        TextAlignment = align;
+    }
+
+    [RelayCommand]
+    private void SetParagraphSpacing(object? param)
+    {
+        if (param is double d) TextParagraphSpacing = d;
+        else if (param is string s && double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double parsed))
+            TextParagraphSpacing = parsed;
+    }
+
     [RelayCommand]
     private void ClearRecentFiles()
     {
@@ -971,6 +1535,11 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
 
         if (string.IsNullOrWhiteSpace(query) || ActiveTab == null || !ActiveTab.HasTextLayer)
         {
+            if (ActiveTab != null && !string.IsNullOrEmpty(ActiveTab.ActiveHighlightQuery))
+            {
+                ActiveTab.ActiveHighlightQuery = null;
+                ActiveTab.RebuildFormattedDocuments();
+            }
             _matchedPages.Clear();
             _currentMatchedPageIndex = -1;
             SearchTotalMatches = 0;
@@ -978,6 +1547,9 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(SearchStatusDisplay));
             return;
         }
+
+        ActiveTab.ActiveHighlightQuery = query;
+        ActiveTab.RebuildFormattedDocuments();
 
         var pages = await ActiveTab.FindPagesMatchingQueryAsync(query, ct);
         if (ct.IsCancellationRequested) return;
@@ -1040,6 +1612,9 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
 
     partial void OnActiveTabChanged(DocumentTabViewModel? value)
     {
+        _navBackStack.Clear();
+        _navForwardStack.Clear();
+        UpdateNavStackProperties();
         OnPropertyChanged(nameof(CanSelectText));
         OnPropertyChanged(nameof(TextSelectionToolTip));
         if (!CanSelectText && IsTextSelectionMode)
@@ -1143,7 +1718,7 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
         // Always open new document in the active ZoomMode (default FitWidth) and current viewport size
         AddRecentFile(book.FilePath);
         ReaderViewMode selectedMode = ActiveTab?.ViewMode ?? ParseSavedViewMode();
-        var newTab = new DocumentTabViewModel(book, _database, SelectedZoomPreset?.Key ?? "FitWidth", selectedMode, IsSmartPdfColorFilterEnabled);
+        var newTab = new DocumentTabViewModel(book, _database, _settingsService, SelectedZoomPreset?.Key ?? "FitWidth", selectedMode, IsSmartPdfColorFilterEnabled, IsAutoCropMarginsEnabled);
         newTab.UpdateViewportSize(_lastKnownViewportWidth, _lastKnownViewportHeight);
         OpenTabs.Add(newTab);
         ActiveTab = newTab;
@@ -1462,9 +2037,7 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
             quote = quote[..120].TrimEnd() + "...";
         }
 
-        bool isBookmark = string.IsNullOrWhiteSpace(NewCommentInput) ||
-                          NewCommentInput.Contains("закладк", StringComparison.OrdinalIgnoreCase) ||
-                          NewCommentInput.Contains("bookmark", StringComparison.OrdinalIgnoreCase);
+        bool isBookmark = true;
 
         var ann = new AnnotationRecord
         {
@@ -1480,6 +2053,7 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
 
         ann.Id = await _database.AddAnnotationAsync(ann);
         ActiveTab.Annotations.Add(ann);
+        ActiveTab.NotifyBookmarkChanged();
         NewQuoteInput = string.Empty;
         NewCommentInput = string.Empty;
         FocusViewportRequested?.Invoke();
@@ -1540,30 +2114,14 @@ public partial class ReaderViewModel : ObservableObject, IDisposable
         if (ActiveTab == null) return;
         try
         {
-            var pd = new PrintDialog();
-            if (pd.ShowDialog() == true)
-            {
-                if (ActiveTab.IsPdfMode && ActiveTab.CurrentPageImage != null)
-                {
-                    var img = new System.Windows.Controls.Image
-                    {
-                        Source = ActiveTab.CurrentPageImage,
-                        Stretch = Stretch.Uniform
-                    };
-                    pd.PrintVisual(img, $"BookHub Print — {ActiveTab.Book.Title} (Page {ActiveTab.CurrentPage})");
-                }
-                else
-                {
-                    var tb = new TextBlock
-                    {
-                        Text = ActiveTab.CurrentPageText,
-                        TextWrapping = TextWrapping.Wrap,
-                        Margin = new Thickness(48),
-                        FontSize = 12
-                    };
-                    pd.PrintVisual(tb, $"BookHub Print — {ActiveTab.Book.Title}");
-                }
-            }
+            var tab = ActiveTab;
+            BookPrintService.ShowPrintDialogAndPrint(
+                bookTitle: tab.Book.Title,
+                currentPage: tab.CurrentPage,
+                totalPages: tab.TotalPages,
+                isPdfOrRasterMode: tab.IsPdfMode,
+                renderPrintBitmapForPage: pageNum => tab.RenderCleanPrintPageBitmap(pageNum),
+                getPlainTextForPage: pageNum => tab.GetPageExtractText(pageNum));
         }
         catch (Exception ex)
         {

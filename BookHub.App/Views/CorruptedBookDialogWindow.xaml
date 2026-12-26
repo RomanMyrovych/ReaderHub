@@ -1,0 +1,187 @@
+<Window x:Class="BookHub.App.Views.CorruptedBookDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource Loc_CorruptTitle}"
+        Width="560"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        Background="Transparent"
+        AllowsTransparency="True">
+    <Border BorderBrush="#F59E0B"
+            BorderThickness="1.5"
+            CornerRadius="12"
+            Background="{DynamicResource BgCardBrush}"
+            Padding="22,18">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                <TextBlock Text="⚠️ " FontSize="20" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource Loc_CorruptHeader}"
+                           FontSize="16.5"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- File details & error reason -->
+            <Border Grid.Row="1"
+                    Background="{DynamicResource BgPrimaryBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14,10"
+                    Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock x:Name="BookTitleText"
+                               Text="Назва книги: 1984"
+                               FontWeight="SemiBold"
+                               FontSize="13.5"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,0,0,4" />
+                    
+                    <TextBlock x:Name="FilePathText"
+                               Text="Шлях: D:\Books\sample.fb2"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,0,0,8" />
+
+                    <Border Background="#26EF4444"
+                            BorderBrush="#EF4444"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="10,6">
+                        <StackPanel>
+                            <TextBlock Text="Діагностика Sanity Gatekeeper:"
+                                       FontWeight="Bold"
+                                       FontSize="11.5"
+                                       Foreground="#EF4444"
+                                       Margin="0,0,0,2" />
+                            <TextBlock x:Name="ErrorReasonText"
+                                       Text="Файл обрізаний: відсутній закриваючий тег &lt;/FictionBook&gt;."
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Description / instructions -->
+            <TextBlock Grid.Row="2"
+                       Text="Пряме відкриття цього файлу в читачі може призвести до збою або падіння застосунку. Ви можете автоматично відновити та врятувати весь доступний контент книги в безпечному ізольованому процесі."
+                       FontSize="12"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,14" />
+
+            <!-- Action Controls Panel -->
+            <StackPanel x:Name="InitialControlsPanel" Grid.Row="3" Margin="0,0,0,10">
+                <CheckBox x:Name="ReplaceOriginalCheckBox"
+                          IsChecked="True"
+                          Content="Замінити пошкоджений файл врятованим (оригінал перемістити у Кошик)"
+                          FontSize="12"
+                          Foreground="{DynamicResource TextPrimaryBrush}"
+                          Cursor="Hand"
+                          Margin="4,0,0,12" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="BtnRescue"
+                            Grid.Column="0"
+                            Content="⚡ Врятувати контент (Конвертувати)"
+                            Background="{DynamicResource AccentBrush}"
+                            Foreground="White"
+                            FontWeight="Bold"
+                            FontSize="12.5"
+                            Padding="14,9"
+                            Cursor="Hand"
+                            BorderThickness="0"
+                            Click="BtnRescue_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="8" />
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
+                    <Button x:Name="BtnMarkCorrupted"
+                            Grid.Column="1"
+                            Content="Позначити пошкодженим"
+                            Background="#334155"
+                            Foreground="{DynamicResource TextPrimaryBrush}"
+                            FontSize="12"
+                            Padding="12,9"
+                            Margin="8,0,0,0"
+                            Cursor="Hand"
+                            BorderThickness="0"
+                            Click="BtnMarkCorrupted_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="8" />
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
+                    <Button x:Name="BtnCancel"
+                            Grid.Column="2"
+                            Content="{DynamicResource Loc_BtnCancel}"
+                            Background="Transparent"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            FontSize="12"
+                            Padding="12,9"
+                            Margin="8,0,0,0"
+                            Cursor="Hand"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            Click="BtnCancel_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="8" />
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+                </Grid>
+            </StackPanel>
+
+            <!-- Progress Panel (Shown during rescue) -->
+            <StackPanel x:Name="ProgressPanel" Grid.Row="4" Visibility="Collapsed" Margin="0,4,0,4">
+                <TextBlock x:Name="RescueStatusText"
+                           Text="Порятунок контенту в ізольованому процесі..."
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           Margin="0,0,0,6" />
+                <ProgressBar x:Name="RescueProgressBar"
+                             Height="10"
+                             Minimum="0"
+                             Maximum="100"
+                             Value="0"
+                             Foreground="{DynamicResource AccentBrush}"
+                             Background="{DynamicResource BgPrimaryBrush}"
+                             BorderThickness="0"
+                             Margin="0,0,0,6" />
+                <TextBlock x:Name="RescueDetailsText"
+                           Text="Запуск BookSafeRescue CLI..."
+                           FontSize="11"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

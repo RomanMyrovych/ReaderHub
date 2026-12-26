@@ -3,324 +3,1297 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource Loc_SettingsTitle}"
         Icon="pack://application:,,,/Assets/AllReaderBook.ico"
-        Width="780" Height="680"
-        MinWidth="660" MinHeight="560"
+        Width="1140" Height="740"
+        MinWidth="960" MinHeight="640"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgPrimaryBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}">
-    <Grid Margin="20">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Grid Margin="18,16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="256" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <!-- Row 0: Language Selector Bar (2-Column Grid with TextWrapping="Wrap" on left & Width="220" ComboBox on right) -->
-        <Border Grid.Row="0"
+        <!-- ================= ЛІВА КОЛОНКА: ВЕРТИКАЛЬНІ ВКЛАДКИ НАЛАШТУВАНЬ ================= -->
+        <Border Grid.Column="0"
                 Background="{DynamicResource BgSecondaryBrush}"
                 BorderBrush="{DynamicResource BorderSubtleBrush}"
                 BorderThickness="1"
-                CornerRadius="8"
-                Padding="14,10"
-                Margin="0,0,0,12">
+                CornerRadius="10"
+                Padding="12,14">
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <TextBlock Text="{DynamicResource Loc_LanguageLabel}"
-                               FontSize="13.5"
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Заголовок меню налаштувань -->
+                <StackPanel Grid.Row="0" Margin="4,0,4,14">
+                    <TextBlock Text="{DynamicResource Loc_SetSidebarHeader}"
+                               FontSize="17"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{DynamicResource Loc_SetSidebarSub}"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,3,0,0" />
+                </StackPanel>
+
+                <!-- Кнопки вертикальних вкладок -->
+                <StackPanel Grid.Row="1">
+                    <!-- Вкладка 0: Бібліотека та папки -->
+                    <Button x:Name="NavTab0Button"
+                            Style="{StaticResource ModernButtonStyle}"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="12,10"
+                            Margin="0,0,0,7"
+                            Click="NavTab0Button_Click">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetTab0Title}"
+                                       FontSize="13.5"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{DynamicResource Loc_SetTab0Sub}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Вкладка 1: Резервне копіювання (.zip) -->
+                    <Button x:Name="NavTab1Button"
+                            Style="{StaticResource ModernButtonStyle}"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="12,10"
+                            Margin="0,0,0,7"
+                            Click="NavTab1Button_Click">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetTab1Title}"
+                                       FontSize="13.5"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{DynamicResource Loc_SetTab1Sub}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Вкладка 2: Автокласифікація та ШІ -->
+                    <Button x:Name="NavTab2Button"
+                            Style="{StaticResource ModernButtonStyle}"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="12,10"
+                            Margin="0,0,0,7"
+                            Click="NavTab2Button_Click">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetTab2Title}"
+                                       FontSize="13.5"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{DynamicResource Loc_SetTab2Sub}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Вкладка 3: Плагіни та розширення -->
+                    <Button x:Name="NavTab3Button"
+                            Style="{StaticResource ModernButtonStyle}"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="12,10"
+                            Margin="0,0,0,7"
+                            Click="NavTab3Button_Click">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetTab3Title}"
+                                       FontSize="13.5"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{DynamicResource Loc_SetTab3Sub}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Вкладка 4: Інтерфейс та сховище -->
+                    <Button x:Name="NavTab4Button"
+                            Style="{StaticResource ModernButtonStyle}"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="12,10"
+                            Margin="0,0,0,7"
+                            Click="NavTab4Button_Click">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetTab4Title}"
+                                       FontSize="13.5"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{DynamicResource Loc_SetTab4Sub}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Вкладка 5: Інструменти та обслуговування (Конвертер, Дублікати, Діагностика) -->
+                    <Button x:Name="NavTab5Button"
+                            Style="{StaticResource ModernButtonStyle}"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="12,10"
+                            Margin="0,0,0,4"
+                            Click="NavTab5Button_Click">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetTab5Title}"
+                                       FontSize="13.5"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{DynamicResource Loc_SetTab5Sub}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Нижня підказка у сайдбарі -->
+                <Border Grid.Row="2"
+                        Background="{DynamicResource BgCardBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10,8"
+                        Margin="0,10,0,0">
+                    <TextBlock Text="{DynamicResource Loc_SetAutoSaveHint}"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ================= ПРАВА КОЛОНКА: ВМІСТ ОБРАНОЇ ВКЛАДКИ ================= -->
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ==================== ВКЛАДКА 0: БІБЛІОТЕКА ТА ПАПКИ ==================== -->
+            <Grid x:Name="Tab0LibraryPanel" Grid.Row="0" Visibility="Visible">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource Loc_SetLibHeader}"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{DynamicResource Loc_SetLibSub}"
+                               FontSize="12.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,3,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Managed Library (\libofbooks) Option -->
+                <Border Grid.Row="1"
+                        Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource AccentBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="14,12"
+                        Margin="0,0,0,14">
+                    <StackPanel>
+                        <CheckBox IsChecked="{Binding IsManagedLibraryEnabled}"
+                                  VerticalContentAlignment="Top"
+                                  Cursor="Hand">
+                            <StackPanel Margin="6,-2,0,0">
+                                <TextBlock Text="{DynamicResource Loc_SetManagedTitle}"
+                                           FontSize="14"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Loc_SetManagedDesc}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <Grid Margin="22,10,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="{DynamicResource Loc_SetManagedModeLabel}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,12,0" />
+                                <RadioButton GroupName="ManagedLibTransferMode"
+                                             Content="{DynamicResource Loc_SetManagedCopy}"
+                                             IsChecked="{Binding IsManagedLibraryCopyMode}"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             FontSize="12"
+                                             FontWeight="Medium"
+                                             VerticalAlignment="Center"
+                                             Cursor="Hand"
+                                             Margin="0,0,18,0" />
+                                <RadioButton GroupName="ManagedLibTransferMode"
+                                             Content="{DynamicResource Loc_SetManagedMove}"
+                                             IsChecked="{Binding ManagedLibraryMoveFiles}"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             FontSize="12"
+                                             FontWeight="Medium"
+                                             VerticalAlignment="Center"
+                                             Cursor="Hand" />
+                            </StackPanel>
+
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0"
+                                           Text="{DynamicResource Loc_SetManagedPathLabel}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,10,0" />
+
+                                <TextBox Grid.Column="1"
+                                         Style="{StaticResource ModernTextBoxStyle}"
+                                         Text="{Binding ResolvedManagedLibraryPath, Mode=OneWay}"
+                                         IsReadOnly="True"
+                                         MinHeight="30"
+                                         Padding="8,4"
+                                         FontSize="12"
+                                         ToolTip="{Binding ResolvedManagedLibraryPath}" />
+
+                                <Button Grid.Column="2"
+                                        Style="{StaticResource ModernButtonStyle}"
+                                        Content="{DynamicResource Loc_SetManagedBrowse}"
+                                        ToolTip="Вказати власний шлях на будь-якому диску для створення папки бібліотеки libofbooks"
+                                        Command="{Binding BrowseManagedLibraryPathCommand}"
+                                        Padding="10,4"
+                                        MinHeight="30"
+                                        Margin="8,0,0,0" />
+
+                                <Button Grid.Column="3"
+                                        Style="{StaticResource ModernButtonStyle}"
+                                        Content="{DynamicResource Loc_SetManagedReset}"
+                                        ToolTip="Скинути до стандартної папки поряд із ReaderHub.exe (\libofbooks)"
+                                        Command="{Binding ResetManagedLibraryPathCommand}"
+                                        Padding="8,4"
+                                        MinHeight="30"
+                                        Margin="6,0,0,0" />
+                            </Grid>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Root Folders Header -->
+                <StackPanel Grid.Row="2" Margin="0,0,0,8">
+                    <TextBlock Text="{DynamicResource Loc_RootFoldersHeader}"
+                               FontSize="15"
                                FontWeight="Bold"
                                Foreground="{DynamicResource TextPrimaryBrush}"
                                TextWrapping="Wrap" />
-                    <TextBlock Text="{DynamicResource Loc_LanguageHint}"
-                               FontSize="11.5"
+                    <TextBlock Text="{DynamicResource Loc_RootFoldersHint}"
+                               FontSize="12"
                                Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="0,3,0,0" />
+                               Margin="0,2,0,0"
+                               TextWrapping="Wrap" />
                 </StackPanel>
-                <ComboBox Grid.Column="1"
-                          ItemsSource="{Binding SupportedLanguages}"
-                          SelectedItem="{Binding SelectedLanguageOption}"
-                          DisplayMemberPath="DisplayName"
-                          Width="220"
-                          HorizontalAlignment="Right"
-                          VerticalAlignment="Center"
-                          Padding="10,6" />
-            </Grid>
-        </Border>
 
-        <!-- Row 1: Managed Library (\libofbooks) Option -->
-        <Border Grid.Row="1"
-                Background="{DynamicResource BgSecondaryBrush}"
-                BorderBrush="{DynamicResource AccentBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="14,12"
-                Margin="0,0,0,12">
-            <StackPanel>
-                <CheckBox IsChecked="{Binding IsManagedLibraryEnabled}"
-                          VerticalContentAlignment="Top"
-                          Cursor="Hand">
-                    <StackPanel Margin="6,-2,0,0">
-                        <TextBlock Text="Бажаєте створити бібліотеку?"
-                                   FontSize="14.5"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Text="Після увімкнення цієї опції копії усіх знайдених книг будуть скопійовані або перенесені (в залежності від стану відповідного перемикача) до папки \libofbooks"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,3,0,0" />
-                    </StackPanel>
-                </CheckBox>
+                <!-- Add Folder Bar -->
+                <Grid Grid.Row="3" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <!-- Copy vs Move Switch + Custom Path Selector -->
-                <Grid Margin="22,10,0,0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <!-- Switch: Copy vs Move -->
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="Режим наповнення \libofbooks:"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,12,0" />
-                        <RadioButton GroupName="ManagedLibTransferMode"
-                                     Content="📋 Скопіювати книги (залишити оригінали)"
-                                     IsChecked="{Binding IsManagedLibraryCopyMode}"
-                                     Foreground="{DynamicResource TextPrimaryBrush}"
-                                     FontSize="12"
-                                     FontWeight="Medium"
-                                     VerticalAlignment="Center"
-                                     Cursor="Hand"
-                                     Margin="0,0,18,0" />
-                        <RadioButton GroupName="ManagedLibTransferMode"
-                                     Content="✂ Перенести книги до \libofbooks"
-                                     IsChecked="{Binding ManagedLibraryMoveFiles}"
-                                     Foreground="{DynamicResource TextPrimaryBrush}"
-                                     FontSize="12"
-                                     FontWeight="Medium"
-                                     VerticalAlignment="Center"
-                                     Cursor="Hand" />
-                    </StackPanel>
-
-                    <!-- Custom Path on Any Drive for \libofbooks -->
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Grid.Column="0"
-                                   Text="Шлях до \libofbooks:"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,10,0" />
-
-                        <TextBox Grid.Column="1"
+                    <Grid Grid.Column="0" ClipToBounds="True">
+                        <TextBox x:Name="FolderPathBox"
                                  Style="{StaticResource ModernTextBoxStyle}"
-                                 Text="{Binding ResolvedManagedLibraryPath, Mode=OneWay}"
-                                 IsReadOnly="True"
-                                 MinHeight="30"
-                                 Padding="8,4"
-                                 FontSize="12"
-                                 ToolTip="{Binding ResolvedManagedLibraryPath}" />
-
-                        <Button Grid.Column="2"
-                                Style="{StaticResource ModernButtonStyle}"
-                                Content="📁 Власний шлях..."
-                                ToolTip="Вказати власний шлях на будь-якому диску для створення папки бібліотеки libofbooks"
-                                Command="{Binding BrowseManagedLibraryPathCommand}"
-                                Padding="10,4"
-                                MinHeight="30"
-                                Margin="8,0,0,0" />
-
-                        <Button Grid.Column="3"
-                                Style="{StaticResource ModernButtonStyle}"
-                                Content="↺ За замовч."
-                                ToolTip="Скинути до стандартної папки поряд із ReaderHub.exe (\libofbooks)"
-                                Command="{Binding ResetManagedLibraryPathCommand}"
-                                Padding="8,4"
-                                MinHeight="30"
-                                Margin="6,0,0,0" />
+                                 Text="{Binding NewFolderPathInput, UpdateSourceTrigger=PropertyChanged}"
+                                 MinHeight="34"
+                                 Padding="10,6"
+                                 VerticalContentAlignment="Center" />
+                        <TextBlock Text="{DynamicResource Loc_SetFolderInputHint}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   FontSize="12.5"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,12,0"
+                                   TextTrimming="CharacterEllipsis"
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=FolderPathBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Grid>
+
+                    <Button Grid.Column="1"
+                            Margin="8,0,0,0"
+                            MinWidth="105"
+                            MinHeight="34"
+                            Padding="12,6"
+                            Foreground="#FFFFFF"
+                            Style="{StaticResource ModernButtonStyle}"
+                            Content="{DynamicResource Loc_AddPath}"
+                            Command="{Binding AddManualFolderCommand}" />
+
+                    <Button Grid.Column="2"
+                            Margin="8,0,0,0"
+                            MinWidth="115"
+                            MinHeight="34"
+                            Padding="12,6"
+                            Foreground="#FFFFFF"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Content="{DynamicResource Loc_BrowseFolders}"
+                            Command="{Binding BrowseAndAddFolderCommand}" />
                 </Grid>
-            </StackPanel>
-        </Border>
 
-        <!-- Row 2: Root Folders Header -->
-        <StackPanel Grid.Row="2" Margin="0,0,0,10">
-            <TextBlock Text="{DynamicResource Loc_RootFoldersHeader}"
-                       FontSize="16"
-                       FontWeight="Bold"
-                       Foreground="{DynamicResource TextPrimaryBrush}"
-                       TextWrapping="Wrap" />
-            <TextBlock Text="{DynamicResource Loc_RootFoldersHint}"
-                       FontSize="12"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
-                       Margin="0,3,0,0"
-                       TextWrapping="Wrap" />
-        </StackPanel>
-
-        <!-- Row 3: Add Folder Bar (Path Input + [+ Додати] + [📁 Огляд...]) -->
-        <Grid Grid.Row="3" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Grid Grid.Column="0" ClipToBounds="True">
-                <TextBox x:Name="FolderPathBox"
-                         Style="{StaticResource ModernTextBoxStyle}"
-                         Text="{Binding NewFolderPathInput, UpdateSourceTrigger=PropertyChanged}"
-                         MinHeight="34"
-                         Padding="10,6"
-                         VerticalContentAlignment="Center" />
-                <TextBlock Text="Введіть шлях до папки з книгами..."
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           FontSize="12.5"
-                           VerticalAlignment="Center"
-                           Margin="12,0,12,0"
-                           TextTrimming="CharacterEllipsis"
-                           IsHitTestVisible="False">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Text, ElementName=FolderPathBox}" Value="">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                <!-- Folders List -->
+                <Border Grid.Row="4"
+                        Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="8">
+                    <ListBox ItemsSource="{Binding RootFolders}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource BgCardBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="12,8"
+                                        Margin="0,3">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Path}"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Path}" />
+                                            <TextBlock Text="{Binding AddedAt, StringFormat='Додано: {0:dd.MM.yyyy HH:mm}'}"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1"
+                                                Style="{StaticResource ModernButtonStyle}"
+                                                Content="{DynamicResource Loc_Remove}"
+                                                MinWidth="100"
+                                                MinHeight="30"
+                                                Padding="12,5"
+                                                Foreground="#FFFFFF"
+                                                VerticalAlignment="Center"
+                                                Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
             </Grid>
 
-            <Button Grid.Column="1"
-                    Margin="8,0,0,0"
-                    MinWidth="105"
-                    MinHeight="34"
-                    Padding="12,6"
-                    Foreground="#FFFFFF"
-                    Style="{StaticResource ModernButtonStyle}"
-                    Content="{DynamicResource Loc_AddPath}"
-                    Command="{Binding AddManualFolderCommand}" />
+            <!-- ==================== ВКЛАДКА 1: РЕЗЕРВНЕ КОПІЮВАННЯ (.ZIP) ==================== -->
+            <Grid x:Name="Tab1BackupPanel" Grid.Row="0" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <Button Grid.Column="2"
-                    Margin="8,0,0,0"
-                    MinWidth="115"
-                    MinHeight="34"
-                    Padding="12,6"
-                    Foreground="#FFFFFF"
-                    Style="{StaticResource AccentButtonStyle}"
-                    Content="{DynamicResource Loc_BrowseFolders}"
-                    Command="{Binding BrowseAndAddFolderCommand}" />
-        </Grid>
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource Loc_SetBackupHeader}"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{DynamicResource Loc_SetBackupSub}"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,3,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
 
-        <!-- Row 4: Folders List with [🗑 Видалити] Button in Each Row -->
-        <Border Grid.Row="4"
-                Background="{DynamicResource BgSecondaryBrush}"
-                BorderBrush="{DynamicResource BorderSubtleBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="8">
-            <ListBox ItemsSource="{Binding RootFolders}"
-                     Background="Transparent"
-                     BorderThickness="0"
-                     Foreground="{DynamicResource TextPrimaryBrush}"
-                     HorizontalContentAlignment="Stretch"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Border Background="{DynamicResource BgCardBrush}"
-                                BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                BorderThickness="1"
-                                CornerRadius="6"
-                                Padding="12,8"
-                                Margin="0,4">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="{Binding Path}"
-                                               FontSize="13.5"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                               TextTrimming="CharacterEllipsis"
-                                               ToolTip="{Binding Path}" />
-                                    <TextBlock Text="{Binding AddedAt, StringFormat='Додано: {0:dd.MM.yyyy HH:mm}'}"
-                                               FontSize="11.5"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               Margin="0,2,0,0" />
+                <!-- Дві панелі поруч: Створення Бекапу (Зліва) та Відновлення з Бекапу (Справа) -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- ЛІВА ПІДПАНЕЛЬ: СТВОРЕННЯ БЕКАПУ -->
+                    <Border Grid.Column="0"
+                            Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="14,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock Text="{DynamicResource Loc_SetBackupCreateTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Text="{DynamicResource Loc_SetBackupCreateSub}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button Style="{StaticResource ModernButtonStyle}" Content="{DynamicResource Loc_SetBackupSelectAll}" Padding="8,4" FontSize="11.5" Margin="0,0,6,0" Click="CreateSelectAll_Click" />
+                                <Button Style="{StaticResource ModernButtonStyle}" Content="{DynamicResource Loc_SetBackupDeselectAll}" Padding="8,4" FontSize="11.5" Margin="0,0,6,0" Click="CreateDeselectAll_Click" />
+                                <Button Style="{StaticResource ModernButtonStyle}" Content="{DynamicResource Loc_SetBackupDefaultSet}" Padding="8,4" FontSize="11.5" Click="CreateDefaultSet_Click" />
+                            </StackPanel>
+
+                            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,5">
+                                        <CheckBox x:Name="ChkCreateSettings" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Налаштування програми та рідера (settings.json)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtCreateSettingsInfo" Text="Теми, геометрія вікон, параметри читалки" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,5">
+                                        <CheckBox x:Name="ChkCreateDatabase" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="База даних каталогу (bookhub.db)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtCreateDatabaseInfo" Text="Усі метадані книг, статус та прогрес читання, FTS5 індекс" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,5">
+                                        <CheckBox x:Name="ChkCreateHierarchy" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Ієрархія каталогу та віртуальні полиці" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtCreateHierarchyInfo" Text="Розділи, Категорії, Полиці, Розумні колекції" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,5">
+                                        <CheckBox x:Name="ChkCreateAnnotations" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Закладки, нотатки, цитати та конспекти Obsidian" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtCreateAnnotationsInfo" Text="Усі виділення маркером та Markdown-конспекти" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,5">
+                                        <CheckBox x:Name="ChkCreateCovers" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Кеш обкладинок книг (cache/*.png)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtCreateCoversInfo" Text="Згенеровані мініатюри обкладинок для миттєвого запуску" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,5">
+                                        <CheckBox x:Name="ChkCreateBookFiles" IsChecked="False" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Фізичні файли книг бібліотеки (books/*)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtCreateBookFilesInfo" Text="Портативне пакування всіх файлів книг без прив'язки до старих букв дисків" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,3">
+                                        <CheckBox x:Name="ChkCreateDiagnostics" IsChecked="False" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="База даних Системи Моніторингу (diagnostics.db)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtCreateDiagnosticsInfo" Text="Накопичена телеметрія, розтини багів ШІ та звіти дебагу" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
                                 </StackPanel>
-                                <Button Grid.Column="1"
-                                        Style="{StaticResource ModernButtonStyle}"
-                                        Content="{DynamicResource Loc_Remove}"
-                                        MinWidth="105"
-                                        MinHeight="32"
-                                        Padding="12,6"
+                            </ScrollViewer>
+
+                            <StackPanel Grid.Row="3" Margin="0,8,0,8">
+                                <TextBlock Text="{DynamicResource Loc_SetBackupSavePath}" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0"
+                                             x:Name="TargetBackupZipTextBox"
+                                             FontSize="11.5"
+                                             Padding="8,5"
+                                             VerticalContentAlignment="Center"
+                                             Background="{DynamicResource BgCardBrush}"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             BorderBrush="{DynamicResource BorderSubtleBrush}" />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource ModernButtonStyle}"
+                                            Content="{DynamicResource Loc_SetBackupBrowse}"
+                                            Padding="9,5"
+                                            FontSize="11.5"
+                                            Margin="6,0,0,0"
+                                            Click="BrowseCreateTargetZip_Click" />
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource ModernButtonStyle}"
+                                            Content="📁"
+                                            Padding="9,5"
+                                            FontSize="11.5"
+                                            Margin="6,0,0,0"
+                                            ToolTip="Відкрити папку з бекапами у Провіднику Windows"
+                                            Click="OpenBackupsFolder_Click" />
+                                </Grid>
+                                <TextBlock x:Name="CreateEstimatedSizeText"
+                                           Text="Орієнтовний обсяг обраних даних: розрахунок..."
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,5,0,0" />
+                            </StackPanel>
+
+                            <Button Grid.Row="4"
+                                    x:Name="ExecuteCreateBackupButton"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Content="{DynamicResource Loc_SetBackupCreateBtn}"
+                                    Foreground="#FFFFFF"
+                                    FontWeight="Bold"
+                                    FontSize="13"
+                                    Padding="14,9"
+                                    HorizontalAlignment="Stretch"
+                                    Click="ExecuteCreateBackupButton_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- ПРАВА ПІДПАНЕЛЬ: ВІДНОВЛЕННЯ З БЕКАПУ -->
+                    <Border Grid.Column="2"
+                            Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="14,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock Text="{DynamicResource Loc_SetBackupRestoreTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Text="{DynamicResource Loc_SetBackupRestoreSub}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1" Margin="0,0,0,7">
+                                <TextBlock Text="{DynamicResource Loc_SetBackupStep1}" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox Grid.Column="0"
+                                              x:Name="RestoreArchiveComboBox"
+                                              IsEditable="True"
+                                              FontSize="11.5"
+                                              Padding="6,4"
+                                              SelectionChanged="RestoreArchiveComboBox_SelectionChanged" />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            Content="{DynamicResource Loc_SetBackupPickZip}"
+                                            Foreground="#FFFFFF"
+                                            FontSize="11.5"
+                                            Padding="10,5"
+                                            Margin="6,0,0,0"
+                                            Click="BrowseRestoreZip_Click" />
+                                </Grid>
+                            </StackPanel>
+
+                            <Border Grid.Row="2"
+                                    Background="{DynamicResource BgCardBrush}"
+                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="9,6"
+                                    Margin="0,0,0,7">
+                                <TextBlock x:Name="ArchivePassportText"
+                                           Text="ℹ️ Архів ще не обрано. Усі опції відновлення заблоковані до моменту перевірки файлу бекапу."
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                                        <CheckBox x:Name="ChkRestoreSettings" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Відновити налаштування програми та рідера" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtRestoreSettingsStatus" Text="Очікування перевірки архіву..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                                        <CheckBox x:Name="ChkRestoreDatabase" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Відновити базу даних каталогу (bookhub.db)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtRestoreDatabaseStatus" Text="Очікування перевірки архіву..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                                        <CheckBox x:Name="ChkRestoreHierarchy" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Відновити ієрархію (Розділи, Категорії, Полиці)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtRestoreHierarchyStatus" Text="Очікування перевірки архіву..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                                        <CheckBox x:Name="ChkRestoreAnnotations" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Відновити закладки, нотатки та конспекти" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtRestoreAnnotationsStatus" Text="Очікування перевірки архіву..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                                        <CheckBox x:Name="ChkRestoreCovers" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Відновити кеш обкладинок книг (cache/*.png)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtRestoreCoversStatus" Text="Очікування перевірки архіву..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,4">
+                                        <CheckBox x:Name="ChkRestoreBookFiles" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Розпакувати фізичні файли книг із бекапу" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtRestoreBookFilesStatus" Text="Очікування перевірки архіву..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="9,6" Margin="0,0,0,3">
+                                        <CheckBox x:Name="ChkRestoreDiagnostics" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                            <StackPanel Margin="6,0,0,0">
+                                                <TextBlock Text="Відновити базу Системи Моніторингу (diagnostics.db)" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock x:Name="TxtRestoreDiagnosticsStatus" Text="Очікування перевірки архіву..." FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+
+                            <StackPanel Grid.Row="4" x:Name="UnpackBooksDirectoryPanel" IsEnabled="False" Margin="0,7,0,8">
+                                <TextBlock Text="{DynamicResource Loc_SetBackupUnpackDir}"
+                                           FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0"
+                                             x:Name="BooksUnpackDirectoryTextBox"
+                                             FontSize="11.5"
+                                             Padding="8,5"
+                                             VerticalContentAlignment="Center"
+                                             Background="{DynamicResource BgCardBrush}"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             BorderBrush="{DynamicResource BorderSubtleBrush}" />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource ModernButtonStyle}"
+                                            Content="{DynamicResource Loc_SetBackupPickFolder}"
+                                            FontSize="11.5"
+                                            Padding="9,5"
+                                            Margin="6,0,0,0"
+                                            Click="BrowseBooksUnpackDir_Click" />
+                                </Grid>
+                            </StackPanel>
+
+                            <Button Grid.Row="5"
+                                    x:Name="ExecuteRestoreButton"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Content="{DynamicResource Loc_SetBackupRestoreBtn}"
+                                    Foreground="#FFFFFF"
+                                    FontWeight="Bold"
+                                    IsEnabled="False"
+                                    FontSize="13"
+                                    Padding="14,9"
+                                    HorizontalAlignment="Stretch"
+                                    Click="ExecuteRestoreButton_Click" />
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Статус та прогрес-бар бекапу -->
+                <Border Grid.Row="2"
+                        Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,8"
+                        Margin="0,10,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar Grid.Column="0"
+                                     x:Name="BackupProgressBar"
+                                     Height="14"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="0"
+                                     VerticalAlignment="Center"
+                                     Margin="0,0,12,0" />
+                        <TextBlock Grid.Column="1"
+                                   x:Name="BottomStatusText"
+                                   Text="Готово до створення резервної копії або перевірки існуючого архіву."
+                                   VerticalAlignment="Center"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ==================== ВКЛАДКА 2: АВТОКЛАСИФІКАЦІЯ ТА ШІ ==================== -->
+            <ScrollViewer x:Name="Tab2AiPanel" Grid.Row="0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_SetAiHeader}"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{DynamicResource Loc_SetAiSub}"
+                               FontSize="12.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,3,0,14"
+                               TextWrapping="Wrap" />
+
+                    <!-- Auto-Classification Card -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource AccentBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="16,14"
+                            Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetAiCardTitle}"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding LibraryFormatBreakdownText}"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Margin="0,6,0,10"
+                                       TextWrapping="Wrap" />
+
+                            <CheckBox Content="{DynamicResource Loc_SetAiOnlyUnassigned}"
+                                      IsChecked="{Binding ClassifyOnlyUnassigned}"
+                                      Foreground="{DynamicResource TextPrimaryBrush}"
+                                      FontSize="12.5"
+                                      FontWeight="Medium"
+                                      Cursor="Hand"
+                                      Margin="0,0,0,14" />
+
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource AccentButtonStyle}"
+                                        Content="{DynamicResource Loc_SetAiLaunchBtn}"
+                                        Command="{Binding LaunchAutoClassificationCommand}"
                                         Foreground="#FFFFFF"
-                                        VerticalAlignment="Center"
-                                        Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </Border>
+                                        FontWeight="Bold"
+                                        Padding="16,9"
+                                        Margin="0,0,10,0" />
+                                <Button Style="{StaticResource ModernButtonStyle}"
+                                        Content="{DynamicResource Loc_SetAiResetTaxBtn}"
+                                        ToolTip="Очистити збережені правила Персональної таксономії"
+                                        Command="{Binding ResetTaxonomyRulesCommand}"
+                                        Padding="12,9"
+                                        FontSize="12" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
-        <!-- Row 5: Storage Paths Info -->
-        <Border Grid.Row="5"
-                Background="{DynamicResource BgSecondaryBrush}"
-                BorderBrush="{DynamicResource BorderSubtleBrush}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="12,8"
-                Margin="0,12,0,0">
-            <StackPanel>
-                <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap">
-                    <Run Text="База даних SQLite: " FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <Run Text="{Binding DatabasePathInfo, Mode=OneWay}" />
-                </TextBlock>
-                <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap">
-                    <Run Text="Локальний кеш обкладинок: " FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <Run Text="{Binding CachePathInfo, Mode=OneWay}" />
-                </TextBlock>
-            </StackPanel>
-        </Border>
+                    <!-- Global Hybrid Search & BookPagesFts Card -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="16,14">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetAiFtsTitle}"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding DeepIndexStatusText}"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Margin="0,6,0,6"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="• Посторінковий індекс забезпечує повнотекстовий пошук за &lt; 50 мс із точним переходом на знайдену сторінку в AllReaderBook та підсвічуванням цитати з 1–2 речень.&#x0a;• Локальна модель Qwen2.5-Coder-1.5B-Instruct-Q4_K_M виконує багатомовне розширення запитів (UA/EN/PL), семантичне переранжування сніпетів та локальний RAG-синтез довідки."
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
 
-        <!-- Row 6: Bottom Save & Close Button (Height="36", MinWidth="160", HorizontalAlignment="Right", White Text) -->
-        <Grid Grid.Row="6" Margin="0,14,0,0">
-            <Button Style="{StaticResource AccentButtonStyle}"
-                    Content="{DynamicResource Loc_Close}"
-                    Height="36"
-                    MinHeight="36"
-                    MinWidth="160"
-                    Padding="18,6"
-                    Foreground="#FFFFFF"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Click="CloseButton_Click" />
+            <!-- ==================== ВКЛАДКА 3: ПЛАГІНИ ТА РОЗШИРЕННЯ ==================== -->
+            <Grid x:Name="Tab3PluginsPanel" Grid.Row="0" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="{DynamicResource Loc_SetPluginsHeader}"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{DynamicResource Loc_SetPluginsSub}"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,3,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource ModernButtonStyle}"
+                                Content="{DynamicResource Loc_SetPluginsRefresh}"
+                                Command="{Binding RescanExternalPluginsCommand}"
+                                Padding="12,7"
+                                FontSize="12"
+                                Margin="0,0,8,0" />
+                        <Button Style="{StaticResource AccentButtonStyle}"
+                                Content="{DynamicResource Loc_SetPluginsFolder}"
+                                Foreground="#FFFFFF"
+                                Command="{Binding OpenPluginsFolderCommand}"
+                                Padding="12,7"
+                                FontSize="12" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="1"
+                        Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding InstalledPlugins}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource BgCardBrush}"
+                                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="14,10"
+                                            Margin="0,4">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Manifest.Name}"
+                                                               FontSize="13.5"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Manifest.Version, StringFormat=' v{0}'}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               VerticalAlignment="Center"
+                                                               Margin="6,0,10,0" />
+                                                    <TextBlock Text="{Binding CapabilitiesDisplay}"
+                                                               FontSize="11.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentBrush}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Manifest.Description}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Margin="0,3,0,0"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding StateDisplay}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,12,0" />
+
+                                            <Button Grid.Column="2"
+                                                    Style="{StaticResource ModernButtonStyle}"
+                                                    Content="{Binding ToggleButtonText}"
+                                                    Padding="12,6"
+                                                    FontSize="12"
+                                                    VerticalAlignment="Center"
+                                                    Command="{Binding DataContext.TogglePluginStateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- ==================== ВКЛАДКА 4: ІНТЕРФЕЙС ТА СХОВИЩЕ ==================== -->
+            <ScrollViewer x:Name="Tab4InterfacePanel" Grid.Row="0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_SetInterfaceHeader}"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{DynamicResource Loc_SetInterfaceSub}"
+                               FontSize="12.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,3,0,14"
+                               TextWrapping="Wrap" />
+
+                    <!-- Language Selector Bar -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="16,14"
+                            Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="{DynamicResource Loc_LanguageLabel}"
+                                           FontSize="14.5"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Loc_LanguageHint}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <ComboBox Grid.Column="1"
+                                      ItemsSource="{Binding SupportedLanguages}"
+                                      SelectedItem="{Binding SelectedLanguageOption}"
+                                      DisplayMemberPath="DisplayName"
+                                      Width="230"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      Padding="10,7" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Storage Paths Info -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="16,14">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_SetStorageTitle}"
+                                       FontSize="14.5"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Margin="0,0,0,10" />
+
+                            <!-- Database Path -->
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="12,9" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="{DynamicResource Loc_SetStorageDbLabel}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding DatabasePathInfo, Mode=OneWay}"
+                                                   FontSize="11.5"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Margin="0,2,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource ModernButtonStyle}"
+                                            Content="{DynamicResource Loc_SetStorageOpenDir}"
+                                            Command="{Binding OpenDatabaseFolderCommand}"
+                                            Padding="10,5"
+                                            FontSize="11.5"
+                                            VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Cache Path -->
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="12,9" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="{DynamicResource Loc_SetStorageCacheLabel}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding CachePathInfo, Mode=OneWay}"
+                                                   FontSize="11.5"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Margin="0,2,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource ModernButtonStyle}"
+                                            Content="{DynamicResource Loc_SetStorageOpenCache}"
+                                            Command="{Binding OpenCacheFolderCommand}"
+                                            Padding="10,5"
+                                            FontSize="11.5"
+                                            VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Diagnostics Path -->
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="12,9">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="{DynamicResource Loc_SetStorageDiagLabel}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding DiagnosticsPathInfo, Mode=OneWay}"
+                                                   FontSize="11.5"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Margin="0,2,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource ModernButtonStyle}"
+                                            Content="{DynamicResource Loc_SetStorageOpenLogs}"
+                                            Command="{Binding OpenDiagnosticsFolderCommand}"
+                                            Padding="10,5"
+                                            FontSize="11.5"
+                                            VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ==================== ВКЛАДКА 5: ІНСТРУМЕНТИ ТА ОБСЛУГОВУВАННЯ ==================== -->
+            <ScrollViewer x:Name="Tab5ToolsPanel"
+                          Grid.Row="0"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,6,0">
+                    <StackPanel Margin="0,0,0,14">
+                        <TextBlock Text="{DynamicResource Loc_SetToolsHeader}"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{DynamicResource Loc_SetToolsSub}"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,3,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- Картка 1: Конвертер форматів -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,14"
+                            Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="{DynamicResource Loc_SetToolsConvTitle}"
+                                           FontSize="14.5"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{DynamicResource Loc_SetToolsConvDesc}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Content="{DynamicResource Loc_SetToolsConvBtn}"
+                                    Foreground="#FFFFFF"
+                                    FontWeight="SemiBold"
+                                    Padding="16,8"
+                                    MinWidth="165"
+                                    VerticalAlignment="Center"
+                                    Click="OpenConverterToolButton_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Картка 2: Пошук дублікатів -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,14"
+                            Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="{DynamicResource Loc_SetToolsDupTitle}"
+                                           FontSize="14.5"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{DynamicResource Loc_SetToolsDupDesc}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="{DynamicResource Loc_SetToolsDupBtn}"
+                                    FontWeight="SemiBold"
+                                    Padding="16,8"
+                                    MinWidth="165"
+                                    VerticalAlignment="Center"
+                                    Click="OpenDuplicatesToolButton_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Картка 3: Діагностика сховища -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="{DynamicResource Loc_SetToolsDiagTitle}"
+                                           FontSize="14.5"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{DynamicResource Loc_SetToolsDiagDesc}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="{DynamicResource Loc_SetToolsDiagBtn}"
+                                    FontWeight="SemiBold"
+                                    Padding="16,8"
+                                    MinWidth="165"
+                                    VerticalAlignment="Center"
+                                    Click="OpenDiagnosticsToolButton_Click" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Нижня панель кнопки Закрити -->
+            <Grid Grid.Row="1" Margin="0,12,0,0">
+                <Button Style="{StaticResource AccentButtonStyle}"
+                        Content="{DynamicResource Loc_Close}"
+                        Height="36"
+                        MinHeight="36"
+                        MinWidth="160"
+                        Padding="18,6"
+                        Foreground="#FFFFFF"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Click="CloseButton_Click" />
+            </Grid>
         </Grid>
     </Grid>
 </Window>

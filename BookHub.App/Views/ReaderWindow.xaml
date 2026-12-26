@@ -246,7 +246,21 @@
                                FontWeight="SemiBold" />
 
                     <Button Style="{StaticResource ModernButtonStyle}" Content="▶" Command="{Binding NextPageCommand}" ToolTip="Наступна сторінка (PageDown)" Margin="2,0" Padding="8,4" />
-                    <Button Style="{StaticResource ModernButtonStyle}" Content="⏭" Command="{Binding LastPageCommand}" ToolTip="В кінець (End)" Margin="2,0,10,0" Padding="8,4" />
+                    <Button Style="{StaticResource ModernButtonStyle}" Content="⏭" Command="{Binding LastPageCommand}" ToolTip="В кінець (End)" Margin="2,0,4,0" Padding="8,4" />
+                    <Button Style="{StaticResource ModernButtonStyle}"
+                            Content="⮌"
+                            Command="{Binding NavigateBackCommand}"
+                            IsEnabled="{Binding CanNavigateBack}"
+                            ToolTip="Назад за історією переходів (Alt + ←)"
+                            Margin="2,0"
+                            Padding="8,4" />
+                    <Button Style="{StaticResource ModernButtonStyle}"
+                            Content="⮎"
+                            Command="{Binding NavigateForwardCommand}"
+                            IsEnabled="{Binding CanNavigateForward}"
+                            ToolTip="Вперед за історією переходів (Alt + →)"
+                            Margin="2,0,10,0"
+                            Padding="8,4" />
 
                     <!-- Блок масштабу -->
                     <Button Style="{StaticResource ModernButtonStyle}" Content="🔍-" Command="{Binding ZoomOutCommand}" ToolTip="Зменшити" Margin="2,0" Padding="7,4" />
@@ -424,13 +438,7 @@
                                   ToolTip="Розумна адаптація кольорів PDF під обрану темну або сепія тему (Smart Dark &amp; Sepia Mode)"
                                   Margin="3,0" />
 
-                    <ToggleButton Style="{StaticResource ModernToggleButtonStyle}"
-                                  Content="🖊 Виділити"
-                                  IsChecked="{Binding IsTextSelectionMode}"
-                                  IsEnabled="{Binding CanSelectText}"
-                                  ToolTip="{Binding TextSelectionToolTip}"
-                                  ToolTipService.ShowOnDisabled="True"
-                                  Margin="3,0" />
+
 
                     <Button Style="{StaticResource ModernButtonStyle}"
                             ToolTip="Додати закладку на поточну сторінку"
@@ -607,7 +615,6 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Primary Active Tab Viewport (Tracks SizeChanged to smoothly Fit-to-Width) -->
                 <Grid x:Name="PrimaryViewportHost"
                       Grid.Column="0"
                       Background="Transparent"
@@ -637,7 +644,14 @@
                                     <Image Source="{Binding CurrentPageImage}"
                                            Width="{Binding ComputedPageDisplayWidth}"
                                            Stretch="Uniform"
+                                           SizeChanged="PdfPageImage_SizeChanged"
                                            RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <!-- Clickable PDF Links Overlay Layer (Single Page) -->
+                                    <Canvas Tag="{Binding CurrentPage}"
+                                            Background="Transparent"
+                                            Loaded="PdfLinksCanvas_Loaded"
+                                            Unloaded="PdfLinksCanvas_Unloaded"
+                                            SizeChanged="PdfLinksCanvas_SizeChanged" />
                                     <TextBox x:Name="PdfTextSelectionBox"
                                              Text="{Binding CurrentPageText, Mode=OneWay}"
                                              Width="{Binding ComputedPageDisplayWidth}"
@@ -665,13 +679,16 @@
                                             Background="{Binding CurrentPageBookmark.StickyBgColorHex}"
                                             Padding="10,8"
                                             ToolTip="Закладка на сторінці">
-                                        <Grid>
+                                        <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.55" />
+                                                </Border.Effect>
+                                                <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0"
-                                                       Text="{Binding CurrentPageBookmark.QuoteText}"
+                                                       Text="{Binding CurrentPageBookmark.DisplayText}"
                                                        FontStyle="Italic"
                                                        FontWeight="SemiBold"
                                                        FontSize="12"
@@ -705,7 +722,14 @@
                                         <Image Source="{Binding CurrentPageImage}"
                                                Width="{Binding ComputedSpreadPageDisplayWidth}"
                                                Stretch="Uniform"
+                                               SizeChanged="PdfPageImage_SizeChanged"
                                                RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <!-- Clickable PDF Links Overlay Layer (Spread Left) -->
+                                        <Canvas Tag="{Binding CurrentPage}"
+                                                Background="Transparent"
+                                                Loaded="PdfLinksCanvas_Loaded"
+                                                Unloaded="PdfLinksCanvas_Unloaded"
+                                                SizeChanged="PdfLinksCanvas_SizeChanged" />
                                         <TextBox Text="{Binding CurrentPageText, Mode=OneWay}"
                                                  Width="{Binding ComputedSpreadPageDisplayWidth}"
                                                  IsReadOnly="True"
@@ -732,13 +756,16 @@
                                                 Background="{Binding CurrentPageBookmark.StickyBgColorHex}"
                                                 Padding="10,8"
                                                 ToolTip="Закладка на сторінці">
-                                            <Grid>
+                                            <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.55" />
+                                                </Border.Effect>
+                                                <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0"
-                                                           Text="{Binding CurrentPageBookmark.QuoteText}"
+                                                           Text="{Binding CurrentPageBookmark.DisplayText}"
                                                            FontStyle="Italic"
                                                            FontWeight="SemiBold"
                                                            FontSize="11.5"
@@ -768,7 +795,14 @@
                                         <Image Source="{Binding SecondSpreadPageImage}"
                                                Width="{Binding ComputedSpreadPageDisplayWidth}"
                                                Stretch="Uniform"
+                                               SizeChanged="PdfPageImage_SizeChanged"
                                                RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <!-- Clickable PDF Links Overlay Layer (Spread Right) -->
+                                        <Canvas Tag="{Binding SecondSpreadPageNumber}"
+                                                Background="Transparent"
+                                                Loaded="PdfLinksCanvas_Loaded"
+                                                Unloaded="PdfLinksCanvas_Unloaded"
+                                                SizeChanged="PdfLinksCanvas_SizeChanged" />
                                         <TextBox Text="{Binding SecondSpreadPageText, Mode=OneWay}"
                                                  Width="{Binding ComputedSpreadPageDisplayWidth}"
                                                  IsReadOnly="True"
@@ -795,13 +829,16 @@
                                                 Background="{Binding SecondSpreadPageBookmark.StickyBgColorHex}"
                                                 Padding="10,8"
                                                 ToolTip="Закладка на сторінці">
-                                            <Grid>
+                                            <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.55" />
+                                                </Border.Effect>
+                                                <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0"
-                                                           Text="{Binding SecondSpreadPageBookmark.QuoteText}"
+                                                           Text="{Binding SecondSpreadPageBookmark.DisplayText}"
                                                            FontStyle="Italic"
                                                            FontWeight="SemiBold"
                                                            FontSize="11.5"
@@ -874,13 +911,22 @@
                                     <Grid>
                                         <Image Source="{Binding PageBitmap}"
                                                Stretch="Uniform"
+                                               SizeChanged="PdfPageImage_SizeChanged"
                                                RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <!-- Clickable PDF Links Overlay Layer (Continuous) -->
+                                        <Canvas Tag="{Binding PageNumber}"
+                                                Background="Transparent"
+                                                Loaded="PdfLinksCanvas_Loaded"
+                                                Unloaded="PdfLinksCanvas_Unloaded"
+                                                SizeChanged="PdfLinksCanvas_SizeChanged" />
 
                                         <!-- Sticky-Note Bookmark Overlay on Continuous Page -->
                                         <Border HorizontalAlignment="Right"
                                                 VerticalAlignment="Top"
+                                                Panel.ZIndex="30"
                                                 Margin="0,15,15,0"
                                                 Width="{Binding DataContext.StickyBookmarkWidth, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                MaxWidth="340"
                                                 MinHeight="46"
                                                 CornerRadius="6"
                                                 Visibility="{Binding Bookmark, Converter={StaticResource NullToVisibilityConverter}}"
@@ -889,14 +935,17 @@
                                                 Background="{Binding Bookmark.StickyBgColorHex}"
                                                 Padding="10,6"
                                                 Cursor="Hand"
-                                                ToolTip="Закладка на цій сторінці">
-                                            <Grid>
+                                                ToolTip="Закладка / нотатка на цій сторінці">
+                                            <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.55" />
+                                                </Border.Effect>
+                                                <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0"
-                                                           Text="{Binding Bookmark.QuoteText}"
+                                                           Text="{Binding Bookmark.DisplayText}"
                                                            FontStyle="Italic"
                                                            FontWeight="SemiBold"
                                                            FontSize="12"
@@ -951,17 +1000,27 @@
                                     BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="36,30">
-                                <TextBox x:Name="ReaderTextBox"
-                                         Text="{Binding CurrentPageText, Mode=OneWay}"
-                                         IsReadOnly="True"
-                                         Background="Transparent"
-                                         Foreground="{DynamicResource ReaderPageTextBrush}"
-                                         BorderThickness="0"
-                                         TextWrapping="Wrap"
-                                         FontSize="{Binding TextFontSize}"
-                                         FontFamily="Georgia, Segoe UI"
-                                         Cursor="{Binding DataContext.IsTextSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToCursorConverter}}"
-                                         SelectionChanged="ReaderTextBox_SelectionChanged" />
+                                <Grid>
+                                    <FlowDocumentScrollViewer Document="{Binding SpreadFirstPageDocument}"
+                                                              IsToolBarVisible="False"
+                                                              VerticalScrollBarVisibility="Disabled"
+                                                              HorizontalScrollBarVisibility="Disabled"
+                                                              Background="Transparent"
+                                                              Foreground="{DynamicResource ReaderPageTextBrush}"
+                                                              Visibility="{Binding SpreadFirstPageDocument, Converter={StaticResource NullToVisibilityConverter}}" />
+                                    <TextBox x:Name="ReaderTextBox"
+                                             Text="{Binding CurrentPageText, Mode=OneWay}"
+                                             IsReadOnly="True"
+                                             Background="Transparent"
+                                             Foreground="{DynamicResource ReaderPageTextBrush}"
+                                             BorderThickness="0"
+                                             TextWrapping="Wrap"
+                                             FontSize="{Binding TextFontSize}"
+                                             FontFamily="Georgia, Segoe UI"
+                                             Cursor="{Binding DataContext.IsTextSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToCursorConverter}}"
+                                             SelectionChanged="ReaderTextBox_SelectionChanged"
+                                             Visibility="{Binding SpreadFirstPageDocument, Converter={StaticResource NullToVisibilityConverter}, ConverterParameter=Invert}" />
+                                </Grid>
                             </Border>
 
                             <!-- Two-Page Spread Text -->
@@ -974,16 +1033,26 @@
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="28,24">
-                                    <TextBox Text="{Binding CurrentPageText, Mode=OneWay}"
-                                             IsReadOnly="True"
-                                             Background="Transparent"
-                                             Foreground="{DynamicResource ReaderPageTextBrush}"
-                                             BorderThickness="0"
-                                             TextWrapping="Wrap"
-                                             FontSize="{Binding TextFontSize}"
-                                             FontFamily="Georgia, Segoe UI"
-                                             Cursor="{Binding DataContext.IsTextSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToCursorConverter}}"
-                                             SelectionChanged="ReaderTextBox_SelectionChanged" />
+                                    <Grid>
+                                        <FlowDocumentScrollViewer Document="{Binding CurrentPageDocument}"
+                                                                  IsToolBarVisible="False"
+                                                                  VerticalScrollBarVisibility="Disabled"
+                                                                  HorizontalScrollBarVisibility="Disabled"
+                                                                  Background="Transparent"
+                                                                  Foreground="{DynamicResource ReaderPageTextBrush}"
+                                                                  Visibility="{Binding CurrentPageDocument, Converter={StaticResource NullToVisibilityConverter}}" />
+                                        <TextBox Text="{Binding CurrentPageText, Mode=OneWay}"
+                                                 IsReadOnly="True"
+                                                 Background="Transparent"
+                                                 Foreground="{DynamicResource ReaderPageTextBrush}"
+                                                 BorderThickness="0"
+                                                 TextWrapping="Wrap"
+                                                 FontSize="{Binding TextFontSize}"
+                                                 FontFamily="Georgia, Segoe UI"
+                                                 Cursor="{Binding DataContext.IsTextSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToCursorConverter}}"
+                                                 SelectionChanged="ReaderTextBox_SelectionChanged"
+                                                 Visibility="{Binding CurrentPageDocument, Converter={StaticResource NullToVisibilityConverter}, ConverterParameter=Invert}" />
+                                    </Grid>
                                 </Border>
                                 <Border Width="{Binding ComputedSpreadPageDisplayWidth}"
                                         Background="{DynamicResource ReaderPageBgBrush}"
@@ -991,16 +1060,26 @@
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="28,24">
-                                    <TextBox Text="{Binding SecondSpreadPageText, Mode=OneWay}"
-                                             IsReadOnly="True"
-                                             Background="Transparent"
-                                             Foreground="{DynamicResource ReaderPageTextBrush}"
-                                             BorderThickness="0"
-                                             TextWrapping="Wrap"
-                                             FontSize="{Binding TextFontSize}"
-                                             FontFamily="Georgia, Segoe UI"
-                                             Cursor="{Binding DataContext.IsTextSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToCursorConverter}}"
-                                             SelectionChanged="ReaderTextBox_SelectionChanged" />
+                                    <Grid>
+                                        <FlowDocumentScrollViewer Document="{Binding SecondSpreadPageDocument}"
+                                                                  IsToolBarVisible="False"
+                                                                  VerticalScrollBarVisibility="Disabled"
+                                                                  HorizontalScrollBarVisibility="Disabled"
+                                                                  Background="Transparent"
+                                                                  Foreground="{DynamicResource ReaderPageTextBrush}"
+                                                                  Visibility="{Binding SecondSpreadPageDocument, Converter={StaticResource NullToVisibilityConverter}}" />
+                                        <TextBox Text="{Binding SecondSpreadPageText, Mode=OneWay}"
+                                                 IsReadOnly="True"
+                                                 Background="Transparent"
+                                                 Foreground="{DynamicResource ReaderPageTextBrush}"
+                                                 BorderThickness="0"
+                                                 TextWrapping="Wrap"
+                                                 FontSize="{Binding TextFontSize}"
+                                                 FontFamily="Georgia, Segoe UI"
+                                                 Cursor="{Binding DataContext.IsTextSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToCursorConverter}}"
+                                                 SelectionChanged="ReaderTextBox_SelectionChanged"
+                                                 Visibility="{Binding SecondSpreadPageDocument, Converter={StaticResource NullToVisibilityConverter}, ConverterParameter=Invert}" />
+                                    </Grid>
                                 </Border>
                             </StackPanel>
 
@@ -1048,12 +1127,20 @@
                                         Padding="24,18"
                                         Margin="0">
                                     <Grid>
+                                        <FlowDocumentScrollViewer Document="{Binding PageDocument}"
+                                                                  IsToolBarVisible="False"
+                                                                  VerticalScrollBarVisibility="Disabled"
+                                                                  HorizontalScrollBarVisibility="Disabled"
+                                                                  Background="Transparent"
+                                                                  Foreground="{DynamicResource ReaderPageTextBrush}"
+                                                                  Visibility="{Binding PageDocument, Converter={StaticResource NullToVisibilityConverter}}" />
                                         <TextBlock Text="{Binding PageText}"
                                                    Foreground="{DynamicResource ReaderPageTextBrush}"
                                                    FontSize="{Binding DataContext.TextFontSize, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                    FontFamily="Georgia, Segoe UI"
                                                    TextWrapping="Wrap"
-                                                   VerticalAlignment="Top" />
+                                                   VerticalAlignment="Top"
+                                                   Visibility="{Binding PageDocument, Converter={StaticResource NullToVisibilityConverter}, ConverterParameter=Invert}" />
 
                                         <!-- Sticky-Note Bookmark Overlay on Continuous Page -->
                                         <Border HorizontalAlignment="Right"
@@ -1069,13 +1156,16 @@
                                                 Padding="10,6"
                                                 Cursor="Hand"
                                                 ToolTip="Закладка на цій сторінці">
-                                            <Grid>
+                                            <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.55" />
+                                                </Border.Effect>
+                                                <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0"
-                                                           Text="{Binding Bookmark.QuoteText}"
+                                                           Text="{Binding Bookmark.DisplayText}"
                                                            FontStyle="Italic"
                                                            FontWeight="SemiBold"
                                                            FontSize="12"
@@ -1110,7 +1200,129 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                     </Grid>
+
+                    <!-- Marquee Snipping Canvas Overlay -->
+                    <Canvas x:Name="SnippingOverlayCanvas"
+                            Background="#18000000"
+                            Cursor="Cross"
+                            Panel.ZIndex="60"
+                            Visibility="{Binding DataContext.IsSnippingToolActive, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}"
+                            MouseDown="SnippingOverlayCanvas_MouseDown"
+                            MouseMove="SnippingOverlayCanvas_MouseMove"
+                            MouseUp="SnippingOverlayCanvas_MouseUp">
+                        <Rectangle x:Name="SnipSelectionRect"
+                                   Stroke="#38BDF8"
+                                   StrokeThickness="1.5"
+                                   StrokeDashArray="4,2"
+                                   Fill="#2538BDF8"
+                                   RadiusX="3"
+                                   RadiusY="3"
+                                   Visibility="Collapsed" />
+                    </Canvas>
                 </Grid>
+
+                <!-- Floating Sliding Tools Drawer (Висувна панель інструментів) -->
+                <Border x:Name="ToolsDrawerContainer"
+                        Grid.Column="0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Panel.ZIndex="300"
+                        MouseEnter="ToolsDrawer_MouseEnter"
+                        MouseLeave="ToolsDrawer_MouseLeave">
+                    <StackPanel HorizontalAlignment="Center">
+                        <!-- Sliding Panel Body (Opens downwards from under toolbar) -->
+                        <Border x:Name="ToolsDrawerBody"
+                                Background="#1E293B"
+                                BorderBrush="#38BDF8"
+                                BorderThickness="1,0,1,1"
+                                CornerRadius="0,0,8,8"
+                                Padding="12,6"
+                                HorizontalAlignment="Center"
+                                Visibility="{Binding IsToolsDrawerOpen, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.65" />
+                            </Border.Effect>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <!-- Smart Auto-Crop of whitespace margins -->
+                                <ToggleButton Style="{StaticResource ModernToggleButtonStyle}"
+                                              Content="{DynamicResource Loc_AutoCropBtn}"
+                                              IsChecked="{Binding IsAutoCropEnabled, Mode=TwoWay}"
+                                              Visibility="{Binding ActiveTab.IsPdfMode, Converter={StaticResource BoolToVisibilityConverter}}"
+                                              ToolTip="{DynamicResource Loc_AutoCropTooltip}"
+                                              Margin="4,0" />
+
+                                <!-- Marquee Snipping Tool + Windows OCR -->
+                                <ToggleButton Style="{StaticResource ModernToggleButtonStyle}"
+                                              Content="{DynamicResource Loc_SnippingToolBtn}"
+                                              IsChecked="{Binding IsSnippingToolActive, Mode=TwoWay}"
+                                              Visibility="{Binding ActiveTab.IsPdfMode, Converter={StaticResource BoolToVisibilityConverter}}"
+                                              ToolTip="{DynamicResource Loc_SnippingToolTooltip}"
+                                              Margin="4,0" />
+
+                                <!-- Text Selection Tool -->
+                                <ToggleButton Style="{StaticResource ModernToggleButtonStyle}"
+                                              Content="{DynamicResource Loc_SelectionBtn}"
+                                              IsChecked="{Binding IsTextSelectionMode, Mode=TwoWay}"
+                                              IsEnabled="{Binding CanSelectText}"
+                                              ToolTip="{Binding TextSelectionToolTip}"
+                                              ToolTipService.ShowOnDisabled="True"
+                                              Margin="4,0" />
+
+                                <!-- Typography Settings Button for EPUB/FB2/MD -->
+                                <ToggleButton x:Name="TypographyToolbarButton"
+                                              Style="{StaticResource ModernToggleButtonStyle}"
+                                              IsChecked="{Binding IsTypographyMenuOpen, Mode=TwoWay}"
+                                              Visibility="{Binding ActiveTab.IsTextMode, Converter={StaticResource BoolToVisibilityConverter}}"
+                                              ToolTip="{DynamicResource Loc_TypographyTooltip}"
+                                              Margin="4,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Aa" FontSize="13" Margin="0,0,4,0" />
+                                        <TextBlock Text="{DynamicResource Loc_TypographyBtn}" FontSize="12" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Tab Handle (Ярлик для показу / приховування панелі) -->
+                        <Border x:Name="ToolsDrawerHandle"
+                                Background="#1E293B"
+                                BorderBrush="#38BDF8"
+                                BorderThickness="1,0,1,1"
+                                CornerRadius="0,0,6,6"
+                                Padding="14,4"
+                                HorizontalAlignment="Center"
+                                Cursor="Hand"
+                                MouseLeftButtonDown="ToolsDrawerHandle_MouseLeftButtonDown"
+                                ToolTip="{DynamicResource Loc_ToolsDrawerTooltip}">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.55" />
+                            </Border.Effect>
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#334155" />
+                                            <Setter Property="BorderBrush" Value="#0EA5E9" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="🛠" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Loc_ToolsDrawer}"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="#F1F5F9"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding ToolsDrawerArrowGlyph}"
+                                           FontSize="8"
+                                           Foreground="#38BDF8"
+                                           VerticalAlignment="Center"
+                                           Margin="5,0,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
 
                 <!-- Secondary Split-View Panel -->
                 <Border Grid.Column="1"
@@ -1285,5 +1497,310 @@
                 </StackPanel>
             </Grid>
         </Border>
+        <!-- Sioyek-Style Link / Footnote Hover Preview Popup -->
+        <Popup x:Name="LinkHoverPopup"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               Placement="Top"
+               PopupAnimation="Fade"
+               VerticalOffset="-8">
+            <Border Background="#F40F172A"
+                    BorderBrush="#38BDF8"
+                    BorderThickness="1.5"
+                    CornerRadius="8"
+                    Padding="8"
+                    MaxWidth="480">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.75" />
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="2,0,2,6">
+                        <TextBlock Text="🔗 " FontSize="12" Foreground="#38BDF8" />
+                        <TextBlock x:Name="LinkHoverTitleText"
+                                   Text="Сторінка"
+                                   FontSize="12"
+                                   FontWeight="Bold"
+                                   Foreground="#F1F5F9" />
+                        <TextBlock Text=" • Клікніть для переходу"
+                                   FontSize="11"
+                                   FontStyle="Italic"
+                                   Foreground="#94A3B8"
+                                   Margin="6,0,0,0" />
+                    </StackPanel>
+                    <Border Grid.Row="1"
+                            CornerRadius="4"
+                            ClipToBounds="True"
+                            Background="#1E293B"
+                            BorderThickness="1"
+                            BorderBrush="#334155">
+                        <Image x:Name="LinkHoverPreviewImage"
+                               MaxWidth="450"
+                               MaxHeight="220"
+                               Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border>
+                </Grid>
+            </Border>
+        </Popup>
+
+        <!-- Floating Windows OCR Result Card -->
+        <Popup x:Name="OcrResultPopup"
+               Placement="AbsolutePoint"
+               AllowsTransparency="True"
+               StaysOpen="False"
+               PopupAnimation="Fade">
+            <Border Background="#1E293B"
+                    BorderBrush="#38BDF8"
+                    BorderThickness="1.5"
+                    CornerRadius="10"
+                    Padding="14"
+                    Width="660"
+                    MaxWidth="760"
+                    MaxHeight="500"
+                    SnapsToDevicePixels="True">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.65" />
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Card Header -->
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="📷" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Loc_OcrCardTitle}"
+                                       FontWeight="SemiBold"
+                                       FontSize="11.5"
+                                       Foreground="#94A3B8"
+                                       Margin="6,0,0,0"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- Language Selector -->
+                        <ComboBox x:Name="OcrLanguageComboBox"
+                                  Grid.Column="1"
+                                  Width="130"
+                                  Height="24"
+                                  Margin="8,0"
+                                  FontSize="11"
+                                  DisplayMemberPath="DisplayName"
+                                  SelectedValuePath="LanguageTag"
+                                  SelectionChanged="OcrLanguageComboBox_SelectionChanged" />
+
+                        <!-- Close Button -->
+                        <Button Grid.Column="2"
+                                Content="✕"
+                                Width="22"
+                                Height="22"
+                                Padding="0"
+                                Style="{StaticResource ReaderIconButtonStyle}"
+                                Click="OcrResultPopup_CloseClick" />
+                    </Grid>
+
+                    <!-- Text Box / Loading Spinner -->
+                    <Grid Grid.Row="1" MinHeight="110">
+                        <TextBox x:Name="OcrResultTextBox"
+                                 TextWrapping="Wrap"
+                                 AcceptsReturn="True"
+                                 VerticalScrollBarVisibility="Auto"
+                                 Background="#22000000"
+                                 Foreground="#F8FAFC"
+                                 CaretBrush="#38BDF8"
+                                 BorderBrush="#334155"
+                                 BorderThickness="1"
+                                 Padding="8"
+                                 FontSize="13"
+                                 FontFamily="Segoe UI"
+                                 MaxHeight="200" />
+                        <Border x:Name="OcrLoadingOverlay"
+                                Background="#880F172A"
+                                Visibility="Collapsed">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc_OcrRecognizing}"
+                                           Foreground="#38BDF8"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Actions Footer -->
+                    <Grid Grid.Row="2" Margin="0,10,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Notification / Status Badge (placed on dedicated top line so it never squashes action buttons) -->
+                        <TextBlock x:Name="OcrNotificationBadge"
+                                   Grid.Row="0"
+                                   Text=""
+                                   Foreground="#34D399"
+                                   FontWeight="SemiBold"
+                                   FontSize="11.5"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="2,0,2,6" />
+
+                        <!-- Action Buttons in a WrapPanel spanning full width so it wraps cleanly without any clipping -->
+                        <WrapPanel Grid.Row="1"
+                                   Orientation="Horizontal"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center">
+                            <Button x:Name="OcrCopyButton"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="{DynamicResource Loc_OcrCopyBtn}"
+                                    Padding="7,5"
+                                    Margin="2,2"
+                                    Click="OcrCopyButton_Click" />
+
+                            <Button x:Name="OcrAddToNotesButton"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="{DynamicResource Loc_OcrAddToNotesBtn}"
+                                    Padding="7,5"
+                                    Margin="2,2"
+                                    Click="OcrAddToNotesButton_Click" />
+
+                            <Button x:Name="OcrQuoteButton"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="{DynamicResource Loc_OcrQuoteBtn}"
+                                    Padding="7,5"
+                                    Margin="2,2"
+                                    Click="OcrQuoteButton_Click" />
+
+                            <Button x:Name="OcrAiCleanButton"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="✨ ШІ"
+                                    ToolTip="Покращити та виправити OCR текст локальним ШІ (Qwen 2.5)"
+                                    Padding="7,5"
+                                    Margin="2,2"
+                                    Click="OcrAiCleanButton_Click" />
+
+                            <Button x:Name="OcrSendToObsidianButton"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="{DynamicResource Loc_OcrSendToObsidianBtn}"
+                                    ToolTip="Відправити розпізнаний фрагмент у сховище Obsidian"
+                                    Padding="7,5"
+                                    Margin="2,2"
+                                    Click="OcrSendToObsidianButton_Click" />
+
+                            <Button x:Name="OcrObsidianTemplateButton"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="⚙"
+                                    ToolTip="Налаштувати шаблон експорту в Obsidian"
+                                    Padding="6,5"
+                                    Margin="1,2,2,2"
+                                    Click="OcrObsidianTemplateButton_Click" />
+
+                            <Button x:Name="OcrCaptureImageButton"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="{DynamicResource Loc_OcrCaptureImageBtn}"
+                                    Padding="7,5"
+                                    Margin="2,2"
+                                    Click="OcrCaptureImageButton_Click" />
+                        </WrapPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Popup>
+
+        <!-- Typography Settings Popup for EPUB/FB2/MD -->
+        <Popup x:Name="TypographyPopup"
+               PlacementTarget="{Binding ElementName=TypographyToolbarButton}"
+               Placement="Bottom"
+               IsOpen="{Binding IsTypographyMenuOpen, Mode=TwoWay}"
+               StaysOpen="False"
+               AllowsTransparency="True">
+            <Border Background="#1E293B"
+                    BorderBrush="#38BDF8"
+                    BorderThickness="1.5"
+                    CornerRadius="10"
+                    Padding="14"
+                    Width="300"
+                    SnapsToDevicePixels="True">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.65" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_TypographyBtn}"
+                               FontWeight="Bold"
+                               FontSize="13"
+                               Foreground="#F8FAFC"
+                               Margin="0,0,0,10" />
+
+                    <!-- Font Family -->
+                    <TextBlock Text="{DynamicResource Loc_FontFamily}"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               Margin="0,0,0,4" />
+                    <ComboBox ItemsSource="{Binding AvailableFontFamilies}"
+                              SelectedItem="{Binding TextFontFamily, Mode=TwoWay}"
+                              Height="26"
+                              FontSize="12"
+                              Margin="0,0,0,10" />
+
+                    <!-- Line Height -->
+                    <TextBlock Text="{DynamicResource Loc_LineHeight}"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               Margin="0,0,0,4" />
+                    <UniformGrid Columns="5" Margin="0,0,0,10">
+                        <Button Content="1.2" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetLineHeightMultiplierCommand}" CommandParameter="1.2" />
+                        <Button Content="1.4" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetLineHeightMultiplierCommand}" CommandParameter="1.4" />
+                        <Button Content="1.5" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetLineHeightMultiplierCommand}" CommandParameter="1.5" />
+                        <Button Content="1.8" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetLineHeightMultiplierCommand}" CommandParameter="1.8" />
+                        <Button Content="2.0" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetLineHeightMultiplierCommand}" CommandParameter="2.0" />
+                    </UniformGrid>
+
+                    <!-- Text Alignment -->
+                    <TextBlock Text="{DynamicResource Loc_Alignment}"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               Margin="0,0,0,4" />
+                    <UniformGrid Columns="2" Margin="0,0,0,10">
+                        <Button Content="{DynamicResource Loc_AlignJustify}" Style="{StaticResource ModernButtonStyle}" Margin="2"
+                                Command="{Binding SetTextAlignmentCommand}" CommandParameter="Justify" />
+                        <Button Content="{DynamicResource Loc_AlignLeft}" Style="{StaticResource ModernButtonStyle}" Margin="2"
+                                Command="{Binding SetTextAlignmentCommand}" CommandParameter="Left" />
+                    </UniformGrid>
+
+                    <!-- Paragraph Spacing -->
+                    <TextBlock Text="{DynamicResource Loc_ParagraphSpacing}"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               Margin="0,0,0,4" />
+                    <UniformGrid Columns="4" Margin="0,0,0,4">
+                        <Button Content="4px" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetParagraphSpacingCommand}" CommandParameter="4" />
+                        <Button Content="8px" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetParagraphSpacingCommand}" CommandParameter="8" />
+                        <Button Content="12px" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetParagraphSpacingCommand}" CommandParameter="12" />
+                        <Button Content="16px" Style="{StaticResource ModernButtonStyle}" Margin="1"
+                                Command="{Binding SetParagraphSpacingCommand}" CommandParameter="16" />
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+        </Popup>
     </Grid>
 </Window>

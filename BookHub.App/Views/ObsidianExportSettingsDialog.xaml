@@ -1,0 +1,218 @@
+<Window x:Class="BookHub.App.Views.ObsidianExportSettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Налаштування експорту в Obsidian"
+        Width="720"
+        Height="650"
+        MinWidth="600"
+        MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimaryBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource BgCardBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16,12"
+                Margin="0,0,0,14">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <TextBlock Text="🔮 " FontSize="18" VerticalAlignment="Center" />
+                    <TextBlock Text="Інтеграція та експорт цитат в Obsidian"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="Налаштуйте шлях до вашого сховища Obsidian (Vault) та індивідуальний шаблон форматування цитат."
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Main Settings Content -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+            <StackPanel>
+                <!-- 1. Vault Directory -->
+                <TextBlock Text="Папка сховища Obsidian (Vault Directory):"
+                           FontWeight="SemiBold"
+                           FontSize="13"
+                           Margin="0,0,0,6" />
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="VaultPathTextBox"
+                             Grid.Column="0"
+                             Padding="8,6"
+                             Background="{DynamicResource InputBackgroundBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             BorderBrush="{DynamicResource BorderBrush}"
+                             BorderThickness="1"
+                             TextChanged="SettingsChanged" />
+                    <Button Grid.Column="1"
+                            Content="📁 Огляд..."
+                            Margin="8,0,0,0"
+                            Padding="12,6"
+                            Style="{StaticResource ModernButtonStyle}"
+                            Click="BrowseVault_Click" />
+                </Grid>
+
+                <!-- 2. Obsidian Executable Path -->
+                <TextBlock Text="Шлях до програми Obsidian (Obsidian.exe):"
+                           FontWeight="SemiBold"
+                           FontSize="13"
+                           Margin="0,0,0,6" />
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="ObsidianAppPathTextBox"
+                             Grid.Column="0"
+                             Padding="8,6"
+                             Background="{DynamicResource InputBackgroundBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             BorderBrush="{DynamicResource BorderBrush}"
+                             BorderThickness="1"
+                             TextChanged="SettingsChanged" />
+                    <Button Grid.Column="1"
+                            Content="📁 Знайти..."
+                            Margin="8,0,0,0"
+                            Padding="12,6"
+                            Style="{StaticResource ModernButtonStyle}"
+                            Click="BrowseAppPath_Click" />
+                </Grid>
+
+                <!-- 3. Export Mode -->
+                <TextBlock Text="Режим збереження нотаток:"
+                           FontWeight="SemiBold"
+                           FontSize="13"
+                           Margin="0,0,0,6" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <RadioButton x:Name="AppendModeRadio"
+                                 Content="Дописувати в кінець нотатки книги (Append)"
+                                 IsChecked="True"
+                                 GroupName="ExportModeGroup"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Margin="0,0,20,0"
+                                 Checked="SettingsChanged" />
+                    <RadioButton x:Name="NewNoteModeRadio"
+                                 Content="Створювати окрему замітку для кожної цитати"
+                                 GroupName="ExportModeGroup"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Checked="SettingsChanged" />
+                </StackPanel>
+
+                <!-- 4. Template Editor -->
+                <TextBlock Text="Шаблон форматування замітки (Markdown Template):"
+                           FontWeight="SemiBold"
+                           FontSize="13"
+                           Margin="0,0,0,4" />
+                <TextBlock Text="Вставляйте змінні у шаблон кнопками нижче або вводьте власноруч:"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Margin="0,0,0,6" />
+
+                <!-- Placeholder Insertion Chips -->
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Content="+ {quote}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{quote}" ToolTip="Текст розпізнаної цитати" />
+                    <Button Content="+ {title}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{title}" ToolTip="Назва книги" />
+                    <Button Content="+ {author}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{author}" ToolTip="Автор книги" />
+                    <Button Content="+ {page}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{page}" ToolTip="Номер сторінки" />
+                    <Button Content="+ {total_pages}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{total_pages}" ToolTip="Всього сторінок" />
+                    <Button Content="+ {filename}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{filename}" ToolTip="Ім'я файлу" />
+                    <Button Content="+ {filepath}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{filepath}" ToolTip="Повний шлях" />
+                    <Button Content="+ {link}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{link}" ToolTip="readerhub:// посилання на сторінку" />
+                    <Button Content="+ {date}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{date}" ToolTip="Поточна дата" />
+                    <Button Content="+ {isbn}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{isbn}" ToolTip="ISBN" />
+                    <Button Content="+ {publisher}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{publisher}" ToolTip="Видавництво" />
+                    <Button Content="+ {year}" Padding="6,2" Margin="2" Style="{StaticResource ModernButtonStyle}" Click="InsertPlaceholder_Click" Tag="{}{year}" ToolTip="Рік видання" />
+                </WrapPanel>
+
+                <TextBox x:Name="TemplateTextBox"
+                         Height="120"
+                         TextWrapping="Wrap"
+                         AcceptsReturn="True"
+                         VerticalScrollBarVisibility="Auto"
+                         Padding="8,6"
+                         FontFamily="Consolas, Cascadia Code, monospace"
+                         FontSize="12.5"
+                         Background="{DynamicResource InputBackgroundBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         BorderBrush="{DynamicResource BorderBrush}"
+                         BorderThickness="1"
+                         Margin="0,0,0,12"
+                         TextChanged="SettingsChanged" />
+
+                <!-- 5. Live Preview -->
+                <TextBlock Text="Попередній перегляд результату в Obsidian:"
+                           FontWeight="SemiBold"
+                           FontSize="12.5"
+                           Margin="0,0,0,4" />
+                <Border Background="{DynamicResource BgCardBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10">
+                    <TextBox x:Name="PreviewTextBox"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             Background="Transparent"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             BorderThickness="0"
+                             FontFamily="Consolas, Cascadia Code, monospace"
+                             FontSize="12" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer Buttons -->
+        <Border Grid.Row="2"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="0,12,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0"
+                        Content="↺ Скинути шаблон"
+                        Padding="12,6"
+                        Style="{StaticResource ModernButtonStyle}"
+                        Click="ResetDefault_Click" />
+
+                <Button Grid.Column="2"
+                        Content="Зберегти"
+                        Padding="18,6"
+                        FontWeight="Bold"
+                        Background="{DynamicResource AccentBrush}"
+                        Foreground="#FFFFFF"
+                        BorderThickness="0"
+                        Cursor="Hand"
+                        Margin="0,0,8,0"
+                        Click="Save_Click" />
+
+                <Button Grid.Column="3"
+                        Content="Скасувати"
+                        Padding="14,6"
+                        Style="{StaticResource ModernButtonStyle}"
+                        Click="Cancel_Click" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -45,7 +45,10 @@ public static partial class ExportAndBackupService
             foreach (var ann in list)
             {
                 string badge = ann.IsBookmark ? "🔖 Закладка" : $"🖍 Маркер ({ann.HighlightColor})";
-                sb.AppendLine($"### Сторінка {ann.PageNumber} — {badge}");
+                string link = !string.IsNullOrWhiteSpace(book.FileHash)
+                    ? $"[📖 Відкрити в ReaderHub](readerhub://open?hash={book.FileHash}&page={ann.PageNumber})"
+                    : $"[📖 Відкрити в ReaderHub](readerhub://open?id={book.Id}&page={ann.PageNumber})";
+                sb.AppendLine($"### Сторінка {ann.PageNumber} — {badge} | {link}");
                 if (!string.IsNullOrWhiteSpace(ann.QuoteText))
                 {
                     foreach (var line in ann.QuoteText.Split('\n'))

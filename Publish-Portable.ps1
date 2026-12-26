@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
     ReaderHub v3.62 Portable Publisher (SingleFolder on E:\ or D:\, zero C:\ drive usage)
-    Includes both ReaderHub.exe and standalone AllReaderBook.exe v0.9.02-beta (ReadyToRun).
+    Includes both ReaderHub.exe and standalone AllReaderBook.exe v0.9.03-beta (ReadyToRun).
 #>
 
 param(
     [string]$Runtime = "win-x64",
     [string]$Configuration = "Release",
-    [string]$OutputDir = "$PSScriptRoot\Publish\ReaderHub_Portable_v3.65",
+    [string]$OutputDir = "$PSScriptRoot\Publish\ReaderHub_Portable_v7.0",
     [switch]$IncludeSampleLibrary
 )
 
@@ -27,7 +27,7 @@ New-Item -ItemType Directory -Force -Path $env:DOTNET_CLI_HOME, $env:NUGET_PACKA
 Get-ChildItem -Path $OutputDir -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host " Building ReaderHub v3.65-beta + AllReaderBook v0.9.02-beta ($Runtime)" -ForegroundColor Cyan
+Write-Host " Building ReaderHub v7.0-beta + AllReaderBook v0.9.03-beta ($Runtime)" -ForegroundColor Cyan
 Write-Host " Output Directory: $OutputDir" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
@@ -43,6 +43,15 @@ dotnet publish "$PSScriptRoot\AllReaderBook\AllReaderBook.csproj" `
     -o $OutputDir
 
 dotnet publish "$PSScriptRoot\BookHub.App\BookHub.App.csproj" `
+    -c $Configuration `
+    -r $Runtime `
+    --self-contained false `
+    -p:PublishSingleFile=false `
+    -p:DebugType=None `
+    -p:DebugSymbols=false `
+    -o $OutputDir
+
+dotnet publish "$PSScriptRoot\BookSafeRescue\BookSafeRescue.csproj" `
     -c $Configuration `
     -r $Runtime `
     --self-contained false `
@@ -86,14 +95,28 @@ if ($IncludeSampleLibrary -and (Test-Path "$PSScriptRoot\SampleLibrary")) {
     Write-Host "[OK] Included SampleLibrary demo collection" -ForegroundColor Green
 }
 
-$zipPath = "$PSScriptRoot\Publish\ReaderHub_Portable_v3.65_x64.zip"
-$zipPathWin = "$PSScriptRoot\Publish\ReaderHub_Portable_v3.65_$Runtime.zip"
+# 6. Bundle local AI SLM model (Qwen 2.5) if present
+$modelDir = Join-Path $PSScriptRoot "model"
+if (Test-Path $modelDir) {
+    $destModelDir = Join-Path $OutputDir "model"
+    New-Item -ItemType Directory -Force -Path $destModelDir | Out-Null
+    Copy-Item -Path "$modelDir\*" -Destination $destModelDir -Recurse -Force
+    Write-Host "[OK] Bundled offline AI model: $destModelDir" -ForegroundColor Green
+}
+
+$zipPath = "$PSScriptRoot\Publish\ReaderHub_Portable_v7.0_x64.zip"
+$zipPathWin = "$PSScriptRoot\Publish\ReaderHub_Portable_v7.0_$Runtime.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 if (Test-Path $zipPathWin) { Remove-Item $zipPathWin -Force }
 Compress-Archive -Path "$OutputDir\*" -DestinationPath $zipPath -CompressionLevel Optimal -Force
 Copy-Item -Path $zipPath -Destination $zipPathWin -Force
 
 Write-Host ""
-Write-Host "[SUCCESS] ReaderHub_Portable_v3.65 created at:" -ForegroundColor Green
+Write-Host "[SUCCESS] ReaderHub_Portable_v7.0 created at:" -ForegroundColor Green
 Write-Host "   $OutputDir" -ForegroundColor Yellow
 Write-Host "   $zipPath" -ForegroundColor Yellow
+
+# Also publish standalone AllReaderBook package
+Write-Host ""
+Write-Host "=== Packaging standalone AllReaderBook portable ===" -ForegroundColor Cyan
+& "$PSScriptRoot\AllReaderBook\Publish-Reader-Portable.ps1" -Runtime $Runtime -Configuration $Configuration

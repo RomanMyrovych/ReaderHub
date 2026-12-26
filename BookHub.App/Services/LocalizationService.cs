@@ -4,7 +4,7 @@ namespace BookHub.App.Services;
 
 public sealed record LanguageOption(string Code, string DisplayName);
 
-public static class LocalizationService
+public static partial class LocalizationService
 {
     public static readonly IReadOnlyList<LanguageOption> SupportedLanguages =
     [
@@ -27,6 +27,20 @@ public static class LocalizationService
     {
         ["uk"] = new()
         {
+            ["Loc_IgnoredBooks"] = "Ігноровані",
+            ["Loc_RestoreToLibrary"] = "↺ Повернути в бібліотеку",
+            ["Loc_ExitIgnoredView"] = "← До бібліотеки",
+                        ["Loc_ToolsDrawer"] = "Інструменти",
+            ["Loc_ToolsDrawerTooltip"] = "Панель інструментів (Обрізка полів, Знімок / OCR, Виділення)",
+["Loc_TypographyBtn"] = "Шрифт і стиль",
+            ["Loc_TypographyTooltip"] = "Налаштування гарнітури шрифту, інтервалів та вирівнювання тексту для EPUB/FB2/MD",
+            ["Loc_FontFamily"] = "Гарнітура шрифту:",
+            ["Loc_LineHeight"] = "Міжрядковий інтервал:",
+            ["Loc_Alignment"] = "Вирівнювання:",
+            ["Loc_ParagraphSpacing"] = "Відступ між абзацами:",
+            ["Loc_AlignJustify"] = "По ширині",
+            ["Loc_AlignLeft"] = "По лівому краю",
+
             ["Loc_AppSubtitle"] = "Нативний каталог • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "Пошук або FTS5 запит (напр. \"архітектура\" AND net*)...",
             ["Loc_FtsContent"] = "FTS5 вміст",
@@ -73,16 +87,60 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "1 Стор.",
             ["Loc_ReaderTwoPageSpread"] = "📖 Розворот (2 стор.)",
             ["Loc_ReaderContinuous"] = "📜 Безперервний",
+                        ["Loc_ToolsDrawer"] = "Інструменти",
+            ["Loc_ToolsDrawerTooltip"] = "Панель інструментів (Обрізка полів, Знімок / OCR, Виділення)",
+["Loc_AutoCropBtn"] = "✂ Обрізка полів",
+            ["Loc_AutoCropTooltip"] = "Розумне авто-обрізання білих полів для збільшення тексту на 25-35% (C)",
+            ["Loc_SnippingToolBtn"] = "📷 Знімок / OCR",
+            ["Loc_SnippingToolTooltip"] = "Знімок виділеної області та розпізнавання тексту скану (O або Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 Розпізнавання тексту (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Розпізнавання тексту через Windows OCR...",
+            ["Loc_OcrCopyBtn"] = "📋 Скопіювати",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 В нотатки",
+            ["Loc_OcrQuoteBtn"] = "❝ Цитата",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 Знімок",
+            ["Loc_OcrSendToObsidianBtn"] = "💎 В Obsidian",
+            ["Loc_ExportedToObsidian"] = "Експортовано в Obsidian!",
+            ["Loc_ObsidianTemplateSaved"] = "Шаблон Obsidian збережено!",
             ["Loc_ReaderTocHeader"] = "Зміст документа / Закладки",
             ["Loc_ReaderFastScrub"] = "Швидке гортання:",
             ["Loc_SettingsTitle"] = "Налаштування бібліотеки та мови — ReaderHub",
             ["Loc_SettingsFoldersHeader"] = "Кореневі папки бібліотеки та локалізація",
             ["Loc_SettingsLanguageLabel"] = "Мова інтерфейсу (Language / Język / Sprache):",
-            ["Loc_AboutTitle"] = "Про програму ReaderHub v3.62",
-            ["Loc_AsIsDisclaimer"] = "ПЗ надається за принципом «AS IS» («ЯК Є»), без будь-яких явних чи непрямих гарантій."
+            ["Loc_AboutTitle"] = "Про програму ReaderHub v3.65",
+            ["Loc_AsIsDisclaimer"] = "ПЗ надається за принципом «AS IS» («ЯК Є»), без будь-яких явних чи непрямих гарантій.",
+            ["Loc_ManagementMode"] = "🛠 Режим керування",
+            ["Loc_EnrichBtn"] = "✨ Збагатити",
+            ["Loc_DiagnosticsBtn"] = "🛠 Діагностика",
+            ["Loc_HelpBtn"] = "?",
+            ["Loc_HelpTooltip"] = "Довідка та інструкція користувача (F1)",
+            ["Loc_LibraryHeader"] = "📚 БІБЛІОТЕКА",
+            ["Loc_UnassignedBtn"] = "📥 Нерозподілені",
+            ["Loc_AllBooksBtn"] = "Усі книги",
+            ["Loc_SectionLabel"] = "РОЗДІЛ",
+            ["Loc_CategoryLabel"] = "КАТЕГОРІЯ",
+            ["Loc_ShelfLabel"] = "ПОЛИЦЯ",
+            ["Loc_EnrichMetadataInspector"] = "✨ Збагатити метадані",
+            ["Loc_HierarchyStructureHeader"] = "📁 СТРУКТУРА КАТАЛОГУ (РОЗДІЛ / КАТЕГОРІЯ / ПОЛИЦЯ)",
+            ["Loc_SectionColon"] = "Розділ:",
+            ["Loc_CategoryColon"] = "Категорія:",
+            ["Loc_ShelfColon"] = "Полиця:",
+            ["Loc_ClearAssignmentBtn"] = "✕ Очистити призначення",
+            ["Loc_BindRelatedLabel"] = "Прив'язати конспект, репозиторій або шпаргалку:",
+            ["Loc_ConverterBtn"] = "🔄 Конвертер",
+            ["Loc_ConverterTooltip"] = "Безпечний Out-of-Process конвертер книг (FB2 / EPUB / MOBI / E-Ink PDF / Clean PDF)",
+            ["Loc_ConverterWindowTitle"] = "Конвертер книг (Out-of-Process + Qwen2.5-Coder) — ReaderHub",
+            ["Loc_ConverterHeader"] = "🔄 Безпечний Конвертер Книг (BookSafeRescue Worker + Точковий ШІ)",
+            ["Loc_ConverterSubHeader"] = "Конвертація виконується в ізольованому процесі без навантаження на інтерфейс. Підтримується очищення колонтитулів, відновлення змісту та пресети E-Ink.",
+            ["Loc_OnlineVerifyBtn"] = "🌐 Верифікувати в мережі (OpenLibrary / Google Books)",
+            ["Loc_OnlineVerifyWindowTitle"] = "Мережева верифікація метаданих — ReaderHub",
+            ["Loc_PluginExportBtn"] = "📤 Експорт цитат (Anki / Obsidian / JSON)"
         },
         ["en"] = new()
         {
+            ["Loc_IgnoredBooks"] = "Ignored",
+            ["Loc_RestoreToLibrary"] = "↺ Restore to Library",
+            ["Loc_ExitIgnoredView"] = "← Back to Library",
             ["Loc_AppSubtitle"] = "Native Cataloger • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "Search or FTS5 query (e.g. \"architecture\" AND net*)...",
             ["Loc_FtsContent"] = "FTS5 Content",
@@ -129,16 +187,63 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "1 Page",
             ["Loc_ReaderTwoPageSpread"] = "📖 Two-Page Spread",
             ["Loc_ReaderContinuous"] = "📜 Continuous",
+                        ["Loc_ToolsDrawer"] = "Tools",
+            ["Loc_ToolsDrawerTooltip"] = "Tools panel (Crop Margins, Snipping / OCR, Selection)",
+["Loc_AutoCropBtn"] = "✂ Auto-Crop",
+            ["Loc_AutoCropTooltip"] = "Smart auto-crop margins to enlarge text by 25-35% (C)",
+            ["Loc_SnippingToolBtn"] = "📷 Snipping / OCR",
+            ["Loc_SnippingToolTooltip"] = "Capture area and recognize scanned text with offline OCR (O or Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 Text Recognition (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Recognizing text via Windows OCR...",
+            ["Loc_OcrCopyBtn"] = "📋 Copy",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 Add to Notes",
+            ["Loc_OcrQuoteBtn"] = "❝ Quote",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 Image",
+
+            ["Loc_OcrSendToObsidianBtn"] = "💎 To Obsidian",
+
+            ["Loc_ExportedToObsidian"] = "Exported to Obsidian!",
+
+            ["Loc_ObsidianTemplateSaved"] = "Obsidian template saved!",
             ["Loc_ReaderTocHeader"] = "Table of Contents / Bookmarks",
             ["Loc_ReaderFastScrub"] = "Quick Scrub:",
             ["Loc_SettingsTitle"] = "Library & Language Settings — ReaderHub",
             ["Loc_SettingsFoldersHeader"] = "Root Library Folders & Localization",
             ["Loc_SettingsLanguageLabel"] = "Interface Language:",
-            ["Loc_AboutTitle"] = "About ReaderHub v3.62",
-            ["Loc_AsIsDisclaimer"] = "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED."
+            ["Loc_AboutTitle"] = "About ReaderHub v3.65",
+            ["Loc_AsIsDisclaimer"] = "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.",
+            ["Loc_ManagementMode"] = "🛠 Management Mode",
+            ["Loc_EnrichBtn"] = "✨ Enrich",
+            ["Loc_DiagnosticsBtn"] = "🛠 Diagnostics",
+            ["Loc_HelpBtn"] = "?",
+            ["Loc_HelpTooltip"] = "User Guide & Help (F1)",
+            ["Loc_LibraryHeader"] = "📚 LIBRARY",
+            ["Loc_UnassignedBtn"] = "📥 Unassigned",
+            ["Loc_AllBooksBtn"] = "All Books",
+            ["Loc_SectionLabel"] = "SECTION",
+            ["Loc_CategoryLabel"] = "CATEGORY",
+            ["Loc_ShelfLabel"] = "SHELF",
+            ["Loc_EnrichMetadataInspector"] = "✨ Enrich Metadata",
+            ["Loc_HierarchyStructureHeader"] = "📁 CATALOG STRUCTURE (SECTION / CATEGORY / SHELF)",
+            ["Loc_SectionColon"] = "Section:",
+            ["Loc_CategoryColon"] = "Category:",
+            ["Loc_ShelfColon"] = "Shelf:",
+            ["Loc_ClearAssignmentBtn"] = "✕ Clear Assignment",
+            ["Loc_BindRelatedLabel"] = "Attach notes, repository, or cheat sheet:",
+            ["Loc_ConverterBtn"] = "🔄 Converter",
+            ["Loc_ConverterTooltip"] = "Safe Out-of-Process book converter (FB2 / EPUB / MOBI / E-Ink PDF / Clean PDF)",
+            ["Loc_ConverterWindowTitle"] = "Book Converter (Out-of-Process + Qwen2.5-Coder) — ReaderHub",
+            ["Loc_ConverterHeader"] = "🔄 Safe Book Converter (BookSafeRescue Worker + Targeted AI)",
+            ["Loc_ConverterSubHeader"] = "Conversion runs in an isolated worker process without blocking UI. Supports header/footer cleaning, TOC reconstruction, and E-Ink PDF presets.",
+            ["Loc_OnlineVerifyBtn"] = "🌐 Verify Online (OpenLibrary / Google Books)",
+            ["Loc_OnlineVerifyWindowTitle"] = "Online Metadata Verification — ReaderHub",
+            ["Loc_PluginExportBtn"] = "📤 Export Notes (Anki / Obsidian / JSON)"
         },
         ["pl"] = new()
         {
+            ["Loc_IgnoredBooks"] = "Ignorowane",
+            ["Loc_RestoreToLibrary"] = "↺ Przywróć do biblioteki",
+            ["Loc_ExitIgnoredView"] = "← Do biblioteki",
             ["Loc_AppSubtitle"] = "Natywny Katalog • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "Szukaj lub zapytanie FTS5 (np. \"architektura\" AND net*)...",
             ["Loc_FtsContent"] = "Treść FTS5",
@@ -185,6 +290,24 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "1 Strona",
             ["Loc_ReaderTwoPageSpread"] = "📖 Rozkładówka (2 str.)",
             ["Loc_ReaderContinuous"] = "📜 Ciągły",
+                        ["Loc_ToolsDrawer"] = "Narzędzia",
+            ["Loc_ToolsDrawerTooltip"] = "Panel narzędzi (Przycinanie marginesów, Zrzut / OCR, Zaznaczanie)",
+["Loc_AutoCropBtn"] = "✂ Przytnij marginesy",
+            ["Loc_AutoCropTooltip"] = "Inteligentne przycinanie białych marginesów, aby powiększyć tekst (C)",
+            ["Loc_SnippingToolBtn"] = "📷 Wycinek / OCR",
+            ["Loc_SnippingToolTooltip"] = "Przechwyć obszar i rozpoznaj zeskanowany tekst w trybie offline (O lub Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 Rozpoznawanie tekstu (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Rozpoznawanie tekstu przez Windows OCR...",
+            ["Loc_OcrCopyBtn"] = "📋 Kopiuj",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 Do notatek",
+            ["Loc_OcrQuoteBtn"] = "❝ Cytat",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 Obraz",
+
+            ["Loc_OcrSendToObsidianBtn"] = "💎 Do Obsidian",
+
+            ["Loc_ExportedToObsidian"] = "Wyeksportowano do Obsidian!",
+
+            ["Loc_ObsidianTemplateSaved"] = "Zapisano szablon Obsidian!",
             ["Loc_ReaderTocHeader"] = "Spis treści / Zakładki",
             ["Loc_ReaderFastScrub"] = "Szybkie przewijanie:",
             ["Loc_SettingsTitle"] = "Ustawienia biblioteki i języka — ReaderHub",
@@ -195,6 +318,9 @@ public static class LocalizationService
         },
         ["de"] = new()
         {
+            ["Loc_IgnoredBooks"] = "Ignoriert",
+            ["Loc_RestoreToLibrary"] = "↺ In Bibliothek wiederherstellen",
+            ["Loc_ExitIgnoredView"] = "← Zurück zur Bibliothek",
             ["Loc_AppSubtitle"] = "Nativer Katalog • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "Suche oder FTS5-Abfrage (z.B. \"Architektur\" AND net*)...",
             ["Loc_FtsContent"] = "FTS5-Inhalt",
@@ -241,6 +367,24 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "1 Seite",
             ["Loc_ReaderTwoPageSpread"] = "📖 Doppelseite",
             ["Loc_ReaderContinuous"] = "📜 Fortlaufend",
+                        ["Loc_ToolsDrawer"] = "Werkzeuge",
+            ["Loc_ToolsDrawerTooltip"] = "Werkzeugleiste (Seitenränder zuschneiden, Snipping / OCR, Auswählen)",
+["Loc_AutoCropBtn"] = "✂ Ränder beschneiden",
+            ["Loc_AutoCropTooltip"] = "Intelligenter Zuschnitt weißer Ränder zur Textvergrößerung (C)",
+            ["Loc_SnippingToolBtn"] = "📷 Ausschnitt / OCR",
+            ["Loc_SnippingToolTooltip"] = "Bereich erfassen und gescannten Text offline per OCR erkennen (O oder Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 Texterkennung (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Text wird über Windows OCR erkannt...",
+            ["Loc_OcrCopyBtn"] = "📋 Kopieren",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 Zu Notizen",
+            ["Loc_OcrQuoteBtn"] = "❝ Zitat",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 Bild",
+
+            ["Loc_OcrSendToObsidianBtn"] = "💎 Zu Obsidian",
+
+            ["Loc_ExportedToObsidian"] = "In Obsidian exportiert!",
+
+            ["Loc_ObsidianTemplateSaved"] = "Obsidian-Vorlage gespeichert!",
             ["Loc_ReaderTocHeader"] = "Inhaltsverzeichnis / Lesezeichen",
             ["Loc_ReaderFastScrub"] = "Schnellblättern:",
             ["Loc_SettingsTitle"] = "Bibliothek & Spracheinstellungen — ReaderHub",
@@ -251,6 +395,9 @@ public static class LocalizationService
         },
         ["fr"] = new()
         {
+            ["Loc_IgnoredBooks"] = "Ignorés",
+            ["Loc_RestoreToLibrary"] = "↺ Restaurer dans la bibliothèque",
+            ["Loc_ExitIgnoredView"] = "← Retour à la bibliothèque",
             ["Loc_AppSubtitle"] = "Catalogue Natif • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "Recherche ou requête FTS5 (ex. \"architecture\" AND net*)...",
             ["Loc_FtsContent"] = "Contenu FTS5",
@@ -297,6 +444,18 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "1 Page",
             ["Loc_ReaderTwoPageSpread"] = "📖 Double page",
             ["Loc_ReaderContinuous"] = "📜 Continu",
+                        ["Loc_ToolsDrawer"] = "Outils",
+            ["Loc_ToolsDrawerTooltip"] = "Panneau d'outils (Rogner les marges, Capture / OCR, Sélection)",
+["Loc_AutoCropBtn"] = "✂ Recadrer marges",
+            ["Loc_AutoCropTooltip"] = "Recadrage automatique des marges blanches pour agrandir le texte (C)",
+            ["Loc_SnippingToolBtn"] = "📷 Capture / OCR",
+            ["Loc_SnippingToolTooltip"] = "Capturer une zone et reconnaître le texte numérisé hors ligne (O ou Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 Reconnaissance de texte (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Reconnaissance du texte via Windows OCR...",
+            ["Loc_OcrCopyBtn"] = "📋 Copier",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 Aux notes",
+            ["Loc_OcrQuoteBtn"] = "❝ Citation",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 Image",
             ["Loc_ReaderTocHeader"] = "Table des matières / Signets",
             ["Loc_ReaderFastScrub"] = "Défilement rapide:",
             ["Loc_SettingsTitle"] = "Paramètres de bibliothèque et langue — ReaderHub",
@@ -307,6 +466,9 @@ public static class LocalizationService
         },
         ["es"] = new()
         {
+            ["Loc_IgnoredBooks"] = "Ignorados",
+            ["Loc_RestoreToLibrary"] = "↺ Restaurar a la biblioteca",
+            ["Loc_ExitIgnoredView"] = "← Volver a la biblioteca",
             ["Loc_AppSubtitle"] = "Catálogo Nativo • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "Buscar o consulta FTS5 (ej. \"arquitectura\" AND net*)...",
             ["Loc_FtsContent"] = "Contenido FTS5",
@@ -353,6 +515,24 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "1 Página",
             ["Loc_ReaderTwoPageSpread"] = "📖 Doble página",
             ["Loc_ReaderContinuous"] = "📜 Continuo",
+                        ["Loc_ToolsDrawer"] = "Herramientas",
+            ["Loc_ToolsDrawerTooltip"] = "Panel de herramientas (Recortar márgenes, Captura / OCR, Selección)",
+["Loc_AutoCropBtn"] = "✂ Recortar márgenes",
+            ["Loc_AutoCropTooltip"] = "Recorte automático de márgenes para ampliar el texto (C)",
+            ["Loc_SnippingToolBtn"] = "📷 Captura / OCR",
+            ["Loc_SnippingToolTooltip"] = "Capturar área y reconocer texto escaneado con OCR sin conexión (O o Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 Reconocimiento de texto (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Reconociendo texto mediante Windows OCR...",
+            ["Loc_OcrCopyBtn"] = "📋 Copiar",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 A notas",
+            ["Loc_OcrQuoteBtn"] = "❝ Cita",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 Imagen",
+
+            ["Loc_OcrSendToObsidianBtn"] = "💎 A Obsidian",
+
+            ["Loc_ExportedToObsidian"] = "¡Exportado a Obsidian!",
+
+            ["Loc_ObsidianTemplateSaved"] = "¡Plantilla guardada!",
             ["Loc_ReaderTocHeader"] = "Tabla de contenidos / Marcadores",
             ["Loc_ReaderFastScrub"] = "Navegación rápida:",
             ["Loc_SettingsTitle"] = "Ajustes de biblioteca e idioma — ReaderHub",
@@ -363,6 +543,9 @@ public static class LocalizationService
         },
         ["it"] = new()
         {
+            ["Loc_IgnoredBooks"] = "Ignorati",
+            ["Loc_RestoreToLibrary"] = "↺ Ripristina nella libreria",
+            ["Loc_ExitIgnoredView"] = "← Torna alla libreria",
             ["Loc_AppSubtitle"] = "Catalogo Nativo • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "Cerca o query FTS5 (es. \"architettura\" AND net*)...",
             ["Loc_FtsContent"] = "Contenuto FTS5",
@@ -409,6 +592,24 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "1 Pagina",
             ["Loc_ReaderTwoPageSpread"] = "📖 Doppia pagina",
             ["Loc_ReaderContinuous"] = "📜 Continuo",
+                        ["Loc_ToolsDrawer"] = "Strumenti",
+            ["Loc_ToolsDrawerTooltip"] = "Pannello strumenti (Ritaglio margini, Cattura / OCR, Selezione)",
+["Loc_AutoCropBtn"] = "✂ Ritaglia margini",
+            ["Loc_AutoCropTooltip"] = "Ritaglio automatico dei margini bianchi per ingrandire il testo (C)",
+            ["Loc_SnippingToolBtn"] = "📷 Cattura / OCR",
+            ["Loc_SnippingToolTooltip"] = "Cattura l'area e riconosci il testo scansionato offline (O o Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 Riconoscimento testo (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Riconoscimento del testo tramite Windows OCR...",
+            ["Loc_OcrCopyBtn"] = "📋 Copia",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 Alle note",
+            ["Loc_OcrQuoteBtn"] = "❝ Citazione",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 Immagine",
+
+            ["Loc_OcrSendToObsidianBtn"] = "💎 In Obsidian",
+
+            ["Loc_ExportedToObsidian"] = "Esportato in Obsidian!",
+
+            ["Loc_ObsidianTemplateSaved"] = "Modello salvato!",
             ["Loc_ReaderTocHeader"] = "Indice del documento / Segnalibri",
             ["Loc_ReaderFastScrub"] = "Scorrimento rapido:",
             ["Loc_SettingsTitle"] = "Impostazioni libreria e lingua — ReaderHub",
@@ -419,6 +620,9 @@ public static class LocalizationService
         },
         ["pt"] = new()
         {
+            ["Loc_IgnoredBooks"] = "Ignorados",
+            ["Loc_RestoreToLibrary"] = "↺ Restaurar para a biblioteca",
+            ["Loc_ExitIgnoredView"] = "← Voltar à biblioteca",
             ["Loc_AppSubtitle"] = "Catálogo Nativo • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "Pesquisar ou consulta FTS5 (ex. \"arquitetura\" AND net*)...",
             ["Loc_FtsContent"] = "Conteúdo FTS5",
@@ -465,6 +669,18 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "1 Página",
             ["Loc_ReaderTwoPageSpread"] = "📖 Duas páginas",
             ["Loc_ReaderContinuous"] = "📜 Contínuo",
+                        ["Loc_ToolsDrawer"] = "Ferramentas",
+            ["Loc_ToolsDrawerTooltip"] = "Painel de ferramentas (Recortar margens, Captura / OCR, Seleção)",
+["Loc_AutoCropBtn"] = "✂ Cortar margens",
+            ["Loc_AutoCropTooltip"] = "Corte automático de margens para ampliar o texto (C)",
+            ["Loc_SnippingToolBtn"] = "📷 Captura / OCR",
+            ["Loc_SnippingToolTooltip"] = "Capturar área e reconhecer texto digitalizado offline (O ou Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 Reconhecimento de texto (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Reconhecendo texto via Windows OCR...",
+            ["Loc_OcrCopyBtn"] = "📋 Copiar",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 Para notas",
+            ["Loc_OcrQuoteBtn"] = "❝ Citação",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 Imagem",
             ["Loc_ReaderTocHeader"] = "Sumário / Marcadores",
             ["Loc_ReaderFastScrub"] = "Navegação rápida:",
             ["Loc_SettingsTitle"] = "Configurações de biblioteca e idioma — ReaderHub",
@@ -475,6 +691,9 @@ public static class LocalizationService
         },
         ["ja"] = new()
         {
+            ["Loc_IgnoredBooks"] = "無視された本",
+            ["Loc_RestoreToLibrary"] = "↺ ライブラリに戻す",
+            ["Loc_ExitIgnoredView"] = "← ライブラリに戻る",
             ["Loc_AppSubtitle"] = "ネイティブカタログ • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "検索または FTS5 クエリ (例: \"architecture\" AND net*)...",
             ["Loc_FtsContent"] = "FTS5 全文検索",
@@ -521,6 +740,18 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "単一ページ",
             ["Loc_ReaderTwoPageSpread"] = "📖 見開き (2ページ)",
             ["Loc_ReaderContinuous"] = "📜 連続スクロール",
+                        ["Loc_ToolsDrawer"] = "ツール",
+            ["Loc_ToolsDrawerTooltip"] = "ツールパネル (余白の自動切取、OCR範囲指定、テキスト選択)",
+["Loc_AutoCropBtn"] = "✂ 余白カット",
+            ["Loc_AutoCropTooltip"] = "余白を自動カットして本文を拡大 (C)",
+            ["Loc_SnippingToolBtn"] = "📷 切り取り / OCR",
+            ["Loc_SnippingToolTooltip"] = "領域をキャプチャしてスキャンされたテキストをオフラインOCRで認識 (O または Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 テキスト認識 (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ Windows OCRでテキストを認識中...",
+            ["Loc_OcrCopyBtn"] = "📋 コピー",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 ノートに追加",
+            ["Loc_OcrQuoteBtn"] = "❝ 引用",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 画像",
             ["Loc_ReaderTocHeader"] = "ドキュメント目次 / しおり",
             ["Loc_ReaderFastScrub"] = "高速ページ移動:",
             ["Loc_SettingsTitle"] = "ライブラリと言語設定 — ReaderHub",
@@ -531,6 +762,9 @@ public static class LocalizationService
         },
         ["zh"] = new()
         {
+            ["Loc_IgnoredBooks"] = "已忽略书籍",
+            ["Loc_RestoreToLibrary"] = "↺ 恢复到书库",
+            ["Loc_ExitIgnoredView"] = "← 返回书库",
             ["Loc_AppSubtitle"] = "原生图书管理器 • FTS5 • PDFium",
             ["Loc_SearchPlaceholder"] = "搜索或 FTS5 全文查询 (例如 \"architecture\" AND net*)...",
             ["Loc_FtsContent"] = "FTS5 全文检索",
@@ -577,6 +811,18 @@ public static class LocalizationService
             ["Loc_ReaderSinglePage"] = "单页模式",
             ["Loc_ReaderTwoPageSpread"] = "📖 双页对开",
             ["Loc_ReaderContinuous"] = "📜 连续滚动",
+                        ["Loc_ToolsDrawer"] = "工具",
+            ["Loc_ToolsDrawerTooltip"] = "工具面板 (自动裁切白边、截图识字/OCR、选择文本)",
+["Loc_AutoCropBtn"] = "✂ 裁剪边距",
+            ["Loc_AutoCropTooltip"] = "智能裁剪页面白边放大正文 (C)",
+            ["Loc_SnippingToolBtn"] = "📷 截图 / OCR",
+            ["Loc_SnippingToolTooltip"] = "截取区域并使用离线OCR识别扫描文本 (O 或 Ctrl+Shift+S)",
+            ["Loc_OcrCardTitle"] = "📷 文本识别 (Windows OCR)",
+            ["Loc_OcrRecognizing"] = "⏳ 正在通过 Windows OCR 识别文本...",
+            ["Loc_OcrCopyBtn"] = "📋 复制",
+            ["Loc_OcrAddToNotesBtn"] = "🔖 添加到笔记",
+            ["Loc_OcrQuoteBtn"] = "❝ 引用",
+            ["Loc_OcrCaptureImageBtn"] = "🖼 图片",
             ["Loc_ReaderTocHeader"] = "文档目录 / 书签",
             ["Loc_ReaderFastScrub"] = "快速翻页:",
             ["Loc_SettingsTitle"] = "书库与语言设置 — ReaderHub",
@@ -1025,6 +1271,7 @@ public static class LocalizationService
 
         CurrentLanguageCode = code;
         var dict = Dictionaries[code];
+        var enFallback = Dictionaries["en"];
         var fallback = Dictionaries["uk"];
 
         var appResources = Application.Current?.Resources;
@@ -1032,7 +1279,12 @@ public static class LocalizationService
         {
             foreach (var kv in fallback)
             {
-                appResources[kv.Key] = dict.TryGetValue(kv.Key, out var translated) ? translated : kv.Value;
+                if (dict.TryGetValue(kv.Key, out var translated))
+                    appResources[kv.Key] = translated;
+                else if (code != "uk" && enFallback.TryGetValue(kv.Key, out var enVal))
+                    appResources[kv.Key] = enVal;
+                else
+                    appResources[kv.Key] = kv.Value;
             }
 
             foreach (var (src, alias) in KeyAliases)
@@ -1049,6 +1301,8 @@ public static class LocalizationService
             {
                 appResources[kv.Key] = wizDict.TryGetValue(kv.Key, out var translated) ? translated : kv.Value;
             }
+
+            ApplyExtendedLanguage(code, appResources);
         }
 
         LanguageChanged?.Invoke(code);
@@ -1060,6 +1314,8 @@ public static class LocalizationService
             return val;
         if (WizardDictionaries.TryGetValue(CurrentLanguageCode, out var wdict) && wdict.TryGetValue(key, out var wval))
             return wval;
+        if (TryGetExtendedString(CurrentLanguageCode, key, out var extVal))
+            return extVal;
         if (Dictionaries["uk"].TryGetValue(key, out var fb))
             return fb;
         if (WizardDictionaries["uk"].TryGetValue(key, out var wfb))

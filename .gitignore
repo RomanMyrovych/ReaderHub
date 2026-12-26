@@ -9,19 +9,31 @@
 .temp/
 .nuget/
 build_tmp/
+debug/
 packages/
 Publish/
 cache/
+scratch/
+logs/
+*.log
 
 # Local user data and backups
 Backups/
 SampleLibrary/
 libofbooks/
+*.db
+*.db-wal
+*.db-shm
 bookhub.db*
 bookhub.template.db
 settings.json
 reader_settings.json
 allreaderbook_settings.json
+
+# AI Models
+models/
+model/
+*.gguf
 
 # Autonomous AllReaderBook repository
 AllReaderBook/

@@ -162,9 +162,23 @@ public static class EncodingAndTagWriterService
 
     /// <summary>
     /// Converts a legacy/broken encoded text file (TXT, FB2, HTML, MD, RTF, CSV) to clean UTF-8 with an automatic .bak backup.
+    /// Strictly blocks binary/archive formats (PDF, DjVu, EPUB, CBZ, DOCX, ODT, MOBI) to prevent binary stream corruption.
     /// </summary>
     public static string ConvertFileToCleanUtf8WithBackup(string filePath, string? sourceEncodingOverride = null, bool includeBom = false)
     {
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext is not (".txt" or ".fb2" or ".xml" or ".md" or ".html" or ".htm" or ".csv" or ".rtf"))
+        {
+            BookHub.Core.Observability.DevObservabilityEngine.Instance.RecordIntegrityAudit(
+                "BinaryFileUtf8Guard",
+                filePath,
+                isPassed: false,
+                details: $"Blocked attempt to re-encode binary file ({ext}) as plain text UTF-8.",
+                metricsJson: "BLOCKED_BINARY_OVERWRITE");
+            throw new InvalidOperationException(
+                $"Формат '{ext}' є бінарним контейнером. Пряме текстове перекодування файлу заборонено для захисту структури документа.");
+        }
+
         byte[] rawBytes = File.ReadAllBytes(filePath);
         Encoding srcEnc;
         if (!string.IsNullOrWhiteSpace(sourceEncodingOverride))
@@ -184,7 +198,6 @@ public static class EncodingAndTagWriterService
         string decoded = srcEnc.GetString(rawBytes, offset, rawBytes.Length - offset);
 
         // If XML/FB2/HTML has an old encoding="..." attribute, update it to utf-8
-        string ext = Path.GetExtension(filePath).ToLowerInvariant();
         if (ext is ".fb2" or ".xml" or ".html" or ".htm")
         {
             decoded = Regex.Replace(

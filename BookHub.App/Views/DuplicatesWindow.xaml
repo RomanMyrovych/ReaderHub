@@ -3,26 +3,80 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="clr-namespace:BookHub.Core.Models;assembly=BookHub.Core"
         xmlns:catalogModels="clr-namespace:BookHub.Core.Models"
-        Title="Пошук та злиття дублікатів — ReaderHub"
+        Title="{DynamicResource Loc_DupTitle}"
         Icon="pack://application:,,,/Assets/AllReaderBook.ico"
-        Width="780" Height="520"
+        Width="1160" Height="700"
+        MinWidth="980" MinHeight="560"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgPrimaryBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}">
-    <Grid Margin="20">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+    <Grid Margin="22,18">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,14">
-            <TextBlock Text="Виявлення дублікатів за SHA-256 хешем, розміром та назвою" FontSize="18" FontWeight="Bold" />
-            <TextBlock Text="Під час злиття (Merge) усі теги, закладки, нотатки та максимальний прогрес читання переносяться в основний запис."
+        <!-- Заголовок -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="{DynamicResource Loc_DupHeader}" FontSize="19" FontWeight="Bold" />
+            <TextBlock Text="{DynamicResource Loc_DupSub}"
                        FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
         </StackPanel>
 
+        <!-- Панель вибору чекбоксів -->
         <Border Grid.Row="1"
+                Background="{DynamicResource BgSecondaryBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="12,8"
+                Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0"
+                        Style="{StaticResource ModernButtonStyle}"
+                        Content="{DynamicResource Loc_SetBackupSelectAll}"
+                        Padding="14,6"
+                        Margin="0,0,8,0"
+                        Click="SelectAllButton_Click" />
+
+                <Button Grid.Column="1"
+                        Style="{StaticResource ModernButtonStyle}"
+                        Content="{DynamicResource Loc_MgmtDeselectAll}"
+                        Padding="14,6"
+                        Margin="0,0,14,0"
+                        Click="DeselectAllButton_Click" />
+
+                <TextBlock Grid.Column="2"
+                           x:Name="SelectionSummaryText"
+                           VerticalAlignment="Center"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}"
+                           TextTrimming="CharacterEllipsis" />
+
+                <Button Grid.Column="3"
+                        Style="{StaticResource ModernButtonStyle}"
+                        Content="{DynamicResource Loc_SetPluginsRefresh}"
+                        Padding="12,6"
+                        Click="RefreshButton_Click" />
+            </Grid>
+        </Border>
+
+        <!-- Основний список груп дублікатів без горизонтальної прокрутки -->
+        <Border Grid.Row="2"
                 Background="{DynamicResource BgSecondaryBrush}"
                 BorderBrush="{DynamicResource BorderSubtleBrush}"
                 BorderThickness="1"
@@ -31,36 +85,149 @@
             <ListBox x:Name="GroupsListBox"
                      Background="Transparent"
                      BorderThickness="0"
-                     HorizontalContentAlignment="Stretch">
+                     HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.CanContentScroll="False">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="Focusable" Value="False" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <ContentPresenter HorizontalAlignment="Stretch" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate DataType="{x:Type catalogModels:DuplicateGroup}">
                         <Border Background="{DynamicResource BgCardBrush}"
                                 BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1"
-                                CornerRadius="6"
-                                Padding="12,10"
-                                Margin="0,0,0,8">
+                                CornerRadius="8"
+                                Padding="14,12"
+                                Margin="0,0,4,10">
                             <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="{Binding Reason}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-                                    <ItemsControl ItemsSource="{Binding Books}" Margin="0,6,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type models:BookRecord}">
-                                                <TextBlock Text="{Binding FilePath, StringFormat='• {0}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2" TextTrimming="CharacterEllipsis" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                                <Button Grid.Column="1"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        Content="🔗 Злити записи (Merge)"
-                                        VerticalAlignment="Center"
-                                        Tag="{Binding}"
-                                        Click="MergeGroupButton_Click" />
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <!-- Шапка групи: Чекбокс групи + Причина + Індивідуальні кнопки -->
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <CheckBox Grid.Column="0"
+                                              IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              VerticalAlignment="Center"
+                                              VerticalContentAlignment="Center">
+                                        <TextBlock Text="{Binding Reason}"
+                                                   FontSize="14"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource AccentBrush}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Margin="6,0,10,0" />
+                                    </CheckBox>
+
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource ModernButtonStyle}"
+                                            Content="{DynamicResource Loc_DupMergeGroup}"
+                                            Padding="12,5"
+                                            Margin="0,0,6,0"
+                                            Tag="{Binding}"
+                                            Click="MergeGroupButton_Click" />
+
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource ModernButtonStyle}"
+                                            Content="{DynamicResource Loc_DupDeleteGroup}"
+                                            Padding="12,5"
+                                            Tag="{Binding}"
+                                            Click="DeleteGroupDuplicatesButton_Click" />
+                                </Grid>
+
+                                <!-- Список книг у групі -->
+                                <ItemsControl Grid.Row="1" ItemsSource="{Binding Items}" Margin="4,2,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type catalogModels:DuplicateBookItem}">
+                                            <Border CornerRadius="5"
+                                                    Padding="8,5"
+                                                    Margin="0,2"
+                                                    Background="{DynamicResource BgSecondaryBrush}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="30" />
+                                                        <ColumnDefinition Width="155" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="95" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <!-- Чекбокс тільки для дублікатів (основний запис захищений від видалення) -->
+                                                    <CheckBox Grid.Column="0"
+                                                              IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              Visibility="{Binding IsDuplicate, Converter={StaticResource BoolToVis}}"
+                                                              VerticalAlignment="Center"
+                                                              HorizontalAlignment="Center"
+                                                              ToolTip="Вибрати цей дублікат для злиття або видалення" />
+
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="🛡️"
+                                                               Visibility="{Binding IsPrimary, Converter={StaticResource BoolToVis}}"
+                                                               VerticalAlignment="Center"
+                                                               HorizontalAlignment="Center"
+                                                               ToolTip="Основний екземпляр книги (захищений від видалення)" />
+
+                                                    <!-- Статус: Основний чи Дублікат -->
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding RoleBadgeText}"
+                                                               FontSize="11.5"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                                    <!-- Повний шлях без горизонтальної прокрутки -->
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="{Binding Book.FilePath}"
+                                                               ToolTip="{Binding Book.FilePath}"
+                                                               FontSize="12.5"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Margin="6,0,12,0" />
+
+                                                    <!-- Розмір файлу -->
+                                                    <TextBlock Grid.Column="3"
+                                                               Text="{Binding FileExistsBadge}"
+                                                               FontSize="12"
+                                                               VerticalAlignment="Center"
+                                                               HorizontalAlignment="Right"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Margin="0,0,10,0" />
+
+                                                    <!-- Кнопка зміни основного файлу в групі -->
+                                                    <Button Grid.Column="4"
+                                                            Style="{StaticResource ModernButtonStyle}"
+                                                            Content="{DynamicResource Loc_DupMakePrimary}"
+                                                            Visibility="{Binding IsDuplicate, Converter={StaticResource BoolToVis}}"
+                                                            FontSize="11"
+                                                            Padding="8,3"
+                                                            Tag="{Binding}"
+                                                            Click="MakePrimaryButton_Click"
+                                                            ToolTip="Залишити цей файл як основний, а попередній зробити дублікатом" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </Grid>
                         </Border>
                     </DataTemplate>
@@ -68,9 +235,45 @@
             </ListBox>
         </Border>
 
-        <Grid Grid.Row="2" Margin="0,14,0,0">
-            <TextBlock x:Name="StatusText" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <Button Style="{StaticResource ModernButtonStyle}" Content="Закрити" Width="110" HorizontalAlignment="Right" Click="CloseButton_Click" />
+        <!-- Нижня панель: Статус + Масове злиття + Масове видалення + Закрити -->
+        <Grid Grid.Row="3" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       x:Name="StatusText"
+                       VerticalAlignment="Center"
+                       FontSize="12.5"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="0,0,14,0" />
+
+            <Button Grid.Column="1"
+                    x:Name="MergeSelectedButton"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Content="{DynamicResource Loc_DupMergeSelected}"
+                    Padding="18,8"
+                    Margin="0,0,10,0"
+                    Click="MergeSelectedButton_Click" />
+
+            <Button Grid.Column="2"
+                    x:Name="DeleteDuplicatesButton"
+                    Style="{StaticResource ModernButtonStyle}"
+                    Content="{DynamicResource Loc_DupDeleteSelected}"
+                    Padding="18,8"
+                    Margin="0,0,12,0"
+                    Click="DeleteDuplicatesButton_Click" />
+
+            <Button Grid.Column="3"
+                    Style="{StaticResource ModernButtonStyle}"
+                    Content="{DynamicResource Loc_BtnClose}"
+                    Width="115"
+                    Padding="12,8"
+                    Click="CloseButton_Click" />
         </Grid>
     </Grid>
 </Window>

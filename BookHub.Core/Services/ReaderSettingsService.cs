@@ -48,6 +48,14 @@ public sealed class ReaderSessionTabEntry
     public bool IsPinned { get; set; }
 }
 
+public sealed class BookReadingProgressEntry
+{
+    public int CurrentPage { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public double ReadingProgress { get; set; }
+    public DateTime LastOpenedAt { get; set; } = DateTime.Now;
+}
+
 public sealed class ReaderStandaloneSettings
 {
     // Window geometry
@@ -72,7 +80,16 @@ public sealed class ReaderStandaloneSettings
 
     // Smart PDF Dark/Sepia Re-Coloring & Session Restore
     public bool IsSmartPdfColorFilterEnabled { get; set; } = true;
+    public bool IsAutoCropEnabled { get; set; } = false;
     public bool RestorePreviousSessionOnStartup { get; set; } = true;
+
+    // Typography Settings for EPUB/FB2/MD/TXT FlowDocument
+    public string TextFontFamily { get; set; } = "Georgia";
+    public double TextFontSize { get; set; } = 16.0;
+    public double TextLineHeightMultiplier { get; set; } = 1.5;
+    public double TextParagraphSpacing { get; set; } = 10.0;
+    public string TextAlignment { get; set; } = "Justify"; // "Justify" or "Left"
+
     public string ActiveSessionFilePath { get; set; } = string.Empty;
     public List<ReaderSessionTabEntry> OpenSessionTabs { get; set; } = [];
 
@@ -88,6 +105,15 @@ public sealed class ReaderStandaloneSettings
 
     // Top 10 recent files for standalone start screen & local progress persistence
     public List<RecentReaderFileEntry> RecentFiles { get; set; } = [];
+
+    // Необмежена історія останньої прочитаної сторінки для всіх відкритих книг (ключ — нормалізований FilePath)
+    public Dictionary<string, BookReadingProgressEntry> BookProgressHistory { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    // Obsidian integration settings
+    public string ObsidianVaultPath { get; set; } = string.Empty;
+    public string ObsidianAppPath { get; set; } = @"E:\Users\Dell\AppData\Local\Programs\Obsidian\Obsidian.exe";
+    public string ObsidianNoteTemplate { get; set; } = ObsidianExporterService.DefaultTemplate;
+    public string ObsidianExportMode { get; set; } = "Append"; // "Append" or "NewNote"
 }
 
 public sealed class ReaderSettingsService
@@ -149,6 +175,9 @@ public sealed class ReaderSettingsService
                 Current = loaded ?? new ReaderStandaloneSettings();
                 Current.RecentFiles ??= [];
                 Current.OpenSessionTabs ??= [];
+                Current.BookProgressHistory = Current.BookProgressHistory != null
+                    ? new Dictionary<string, BookReadingProgressEntry>(Current.BookProgressHistory, StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, BookReadingProgressEntry>(StringComparer.OrdinalIgnoreCase);
                 if (migratedFromLegacy)
                 {
                     Save();
@@ -176,6 +205,21 @@ public sealed class ReaderSettingsService
             {
                 // Ignore transient file access errors
             }
+        }
+    }
+
+    public BookReadingProgressEntry? GetProgressEntry(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath)) return null;
+        string normalized = NormalizePath(filePath);
+        lock (_lock)
+        {
+            if (Current.BookProgressHistory != null &&
+                Current.BookProgressHistory.TryGetValue(normalized, out var entry))
+            {
+                return entry;
+            }
+            return null;
         }
     }
 
@@ -232,6 +276,15 @@ public sealed class ReaderSettingsService
             {
                 Current.RecentFiles.RemoveRange(MaxRecentFiles, Current.RecentFiles.Count - MaxRecentFiles);
             }
+
+            Current.BookProgressHistory ??= new Dictionary<string, BookReadingProgressEntry>(StringComparer.OrdinalIgnoreCase);
+            Current.BookProgressHistory[normalized] = new BookReadingProgressEntry
+            {
+                CurrentPage = cur,
+                TotalPages = total,
+                ReadingProgress = progress,
+                LastOpenedAt = entry.LastOpenedAt
+            };
         }
 
         Save();

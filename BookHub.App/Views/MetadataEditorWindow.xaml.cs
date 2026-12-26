@@ -70,6 +70,31 @@ public partial class MetadataEditorViewModel : ObservableObject
         var b = _targetBooks[0];
         try
         {
+            string ext = System.IO.Path.GetExtension(b.FilePath).ToLowerInvariant();
+            if (ext is not (".txt" or ".fb2" or ".xml" or ".md" or ".html" or ".htm" or ".csv" or ".rtf"))
+            {
+                // Для бінарних форматів (PDF, DjVu, EPUB тощо) відновлюємо метадані в пам'яті без модифікації бінарного файлу
+                Title = BookHub.Core.Sanity.Cp1251MojibakeRepairService.Repair(Title, out bool repTitle);
+                Author = BookHub.Core.Sanity.Cp1251MojibakeRepairService.Repair(Author, out bool repAuthor);
+                Description = BookHub.Core.Sanity.Cp1251MojibakeRepairService.Repair(Description, out bool repDesc);
+                Publisher = BookHub.Core.Sanity.Cp1251MojibakeRepairService.Repair(Publisher, out _);
+                Series = BookHub.Core.Sanity.Cp1251MojibakeRepairService.Repair(Series, out _);
+
+                if (BookHub.Core.Sanity.MetadataSanityValidator.IsGarbageText(Title))
+                {
+                    var fn = BookHub.Core.Parsers.FileNameMetadataParser.TryExtract(b.FilePath);
+                    if (!string.IsNullOrWhiteSpace(fn.Title)) Title = fn.Title;
+                    if (!string.IsNullOrWhiteSpace(fn.Author) && BookHub.Core.Sanity.MetadataSanityValidator.IsGarbageText(Author))
+                        Author = fn.Author;
+                }
+
+                DetectedEncodingInfo = $"Бінарний контейнер ({ext.ToUpperInvariant()}) — метадані очищено (UTF-8)";
+                FeedbackMessage = (repTitle || repAuthor || repDesc)
+                    ? $"Кракозябри (CP1251) у метаданих успішно розкодовано у чистий UTF-8! Бінарний файл {ext} збережено недоторканим."
+                    : $"Бінарний файл {ext} не потребує перекодування потоку. Метадані перевірено.";
+                return;
+            }
+
             string bak = EncodingAndTagWriterService.ConvertFileToCleanUtf8WithBackup(b.FilePath, SelectedSourceEncoding);
             b.DetectedEncoding = "UTF-8";
             DetectedEncodingInfo = $"Перекодовано у чистий UTF-8! Створено резервну копію: {bak}";
@@ -77,6 +102,8 @@ public partial class MetadataEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            BookHub.Core.Observability.DevObservabilityEngine.Instance.InterceptException(
+                ex, "MetadataEditorViewModel.ReEncodeToUtf8", b.FilePath, "RETURNED_ERROR_MESSAGE_TO_UI");
             FeedbackMessage = $"Помилка перекодування: {ex.Message}";
         }
     }

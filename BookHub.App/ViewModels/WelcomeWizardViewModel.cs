@@ -1,8 +1,12 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using BookHub.App.Services;
+using BookHub.App.Views;
 using BookHub.Core.Data;
+using BookHub.Core.Models;
+using BookHub.Core.Parsers;
 using BookHub.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -174,6 +178,9 @@ public partial class WelcomeWizardViewModel : ObservableObject
         ? $"Локальне зберігання у папці програми ({Path.GetDirectoryName(_database.DatabasePath)})"
         : "Стандартний профіль користувача (з локальним захистом системного диска)";
 
+    [ObservableProperty]
+    private string _discoveredBooksSummaryText = "Аналіз обраних папок...";
+
     public event Action<bool>? WizardFinished;
 
     public WelcomeWizardViewModel(LibraryDatabase database, UserSettingsService settingsService)
@@ -235,6 +242,10 @@ public partial class WelcomeWizardViewModel : ObservableObject
         OnPropertyChanged(nameof(CanGoNext));
         OnPropertyChanged(nameof(IsFinalStep));
         RefreshSummaryProperties();
+        if (value == 5)
+        {
+            _ = UpdateDiscoveredBooksSummaryAsync();
+        }
     }
 
     partial void OnSelectedLanguageCodeChanged(string value)
@@ -383,6 +394,95 @@ public partial class WelcomeWizardViewModel : ObservableObject
     {
         await PersistSettingsAndFoldersAsync();
         WizardFinished?.Invoke(true);
+    }
+
+    [RelayCommand]
+    private async Task LaunchAutoClassificationFromWizardAsync()
+    {
+        await PersistSettingsAndFoldersAsync();
+
+        // Імпортуємо книги з обраних папок перед класифікацією, якщо БД ще порожня або були додані нові папки
+        if (SelectedFolders.Count > 0)
+        {
+            using var scanner = new FileScannerService(_database);
+            await scanner.ScanAllFoldersAsync();
+        }
+
+        var allBooks = await _database.GetAllBooksAsync();
+        if (allBooks.Count == 0)
+        {
+            MessageBox.Show(
+                "У вибраних папках ще не знайдено книг для класифікації. Додайте папку з книгами у Кроці 3 або запустіть автокласифікацію пізніше з Налаштувань.",
+                "Автокласифікація ReaderHub",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var previewVm = new AutoClassificationPreviewViewModel(_database, allBooks);
+        var previewWin = new AutoClassificationPreviewWindow(previewVm)
+        {
+            Owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
+        };
+        previewWin.ShowDialog();
+        await UpdateDiscoveredBooksSummaryAsync();
+    }
+
+    public async Task UpdateDiscoveredBooksSummaryAsync()
+    {
+        try
+        {
+            int pdf = 0, epub = 0, fb2 = 0, djvu = 0, docs = 0, total = 0;
+
+            if (SelectedFolders.Count > 0)
+            {
+                await Task.Run(() =>
+                {
+                    foreach (var folder in SelectedFolders)
+                    {
+                        if (!Directory.Exists(folder)) continue;
+                        try
+                        {
+                            foreach (var file in Directory.EnumerateFiles(folder, "*.*", SearchOption.AllDirectories))
+                            {
+                                string ext = Path.GetExtension(file).ToLowerInvariant();
+                                if (!BookFormatParser.SupportedExtensions.Contains(ext)) continue;
+                                total++;
+                                switch (ext)
+                                {
+                                    case ".pdf": pdf++; break;
+                                    case ".epub": epub++; break;
+                                    case ".fb2": fb2++; break;
+                                    case ".djvu":
+                                    case ".cbz":
+                                    case ".cbr": djvu++; break;
+                                    default: docs++; break;
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                });
+            }
+
+            if (total == 0)
+            {
+                var bd = await _database.GetLibraryFormatBreakdownAsync();
+                pdf = bd.PdfCount;
+                epub = bd.EpubCount;
+                fb2 = bd.Fb2Count;
+                djvu = bd.DjvuCbzCount;
+                docs = bd.DocsCount + bd.MobiCount;
+                total = bd.TotalBooks;
+            }
+
+            DiscoveredBooksSummaryText =
+                $"Знайдено: PDF: {pdf} • EPUB: {epub} • FB2: {fb2} • DJVU/CBZ: {djvu} • Інші: {docs}  (Всього: {total} книг)";
+        }
+        catch
+        {
+            DiscoveredBooksSummaryText = "Готово до сканування та автокласифікації";
+        }
     }
 
     private async Task PersistSettingsAndFoldersAsync()

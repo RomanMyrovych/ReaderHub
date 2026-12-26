@@ -1,3 +1,5 @@
+using System.IO;
+
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
@@ -13,6 +15,8 @@ public sealed class PdfDocumentSession : IDisposable
     private IntPtr _doc;
     private bool _disposed;
     private bool? _cachedHasTextLayer;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, IReadOnlyList<PdfPageLinkInfo>> _pageLinksCache = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, PdfNormalizedRect> _pageCropBoxes = new();
 
     public string FilePath { get; }
     public int PageCount { get; }
@@ -150,6 +154,394 @@ public sealed class PdfDocumentSession : IDisposable
         }
 
         return items;
+    }
+
+    public IReadOnlyList<PdfPageLinkInfo> GetPageLinks(int pageNumber1Based)
+    {
+        if (_disposed || _doc == IntPtr.Zero || pageNumber1Based < 1 || pageNumber1Based > PageCount)
+            return Array.Empty<PdfPageLinkInfo>();
+
+        return _pageLinksCache.GetOrAdd(pageNumber1Based, LoadPageLinksCore);
+    }
+
+    private IReadOnlyList<PdfPageLinkInfo> LoadPageLinksCore(int pageNumber1Based)
+    {
+        if (_disposed || _doc == IntPtr.Zero || pageNumber1Based < 1 || pageNumber1Based > PageCount)
+            return Array.Empty<PdfPageLinkInfo>();
+
+        var links = new List<PdfPageLinkInfo>();
+        int pageIndex = pageNumber1Based - 1;
+
+        lock (PdfiumNative.SyncRoot)
+        {
+            IntPtr page = PdfiumNative.FPDF_LoadPage(_doc, pageIndex);
+            if (page == IntPtr.Zero)
+                return Array.Empty<PdfPageLinkInfo>();
+
+            try
+            {
+                double ptW = PdfiumNative.FPDF_GetPageWidth(page);
+                double ptH = PdfiumNative.FPDF_GetPageHeight(page);
+                if (ptW <= 0 || ptH <= 0)
+                    return Array.Empty<PdfPageLinkInfo>();
+
+                int pos = 0;
+                while (PdfiumNative.FPDFLink_Enumerate(page, ref pos, out IntPtr linkAnnot) != 0)
+                {
+                    if (linkAnnot == IntPtr.Zero)
+                        continue;
+
+                    if (PdfiumNative.FPDFLink_GetAnnotRect(linkAnnot, out PdfiumNative.FS_RECTF rect) == 0)
+                        continue;
+
+                    float pdfLeft = Math.Min(rect.Left, rect.Right);
+                    float pdfRight = Math.Max(rect.Left, rect.Right);
+                    float pdfBottom = Math.Min(rect.Bottom, rect.Top);
+                    float pdfTop = Math.Max(rect.Bottom, rect.Top);
+
+                    double normLeft = Math.Clamp(pdfLeft / ptW, 0.0, 1.0);
+                    double normTop = Math.Clamp((ptH - pdfTop) / ptH, 0.0, 1.0);
+                    double normWidth = Math.Clamp((pdfRight - pdfLeft) / ptW, 0.0, 1.0);
+                    double normHeight = Math.Clamp((pdfTop - pdfBottom) / ptH, 0.0, 1.0);
+
+                    if (normWidth <= 0.0005 || normHeight <= 0.0005)
+                        continue;
+
+                    int? targetPage = null;
+                    double? targetNormX = null;
+                    double? targetNormY = null;
+                    string? externalUrl = null;
+
+                    IntPtr dest = PdfiumNative.FPDFLink_GetDest(_doc, linkAnnot);
+                    if (dest == IntPtr.Zero)
+                    {
+                        IntPtr action = PdfiumNative.FPDFLink_GetAction(linkAnnot);
+                        if (action != IntPtr.Zero)
+                        {
+                            uint actionType = PdfiumNative.FPDFAction_GetType(action);
+                            if (actionType == PdfiumNative.PDFACTION_URI)
+                            {
+                                uint urlLen = PdfiumNative.FPDFAction_GetURIPath(_doc, action, null, 0);
+                                if (urlLen > 1)
+                                {
+                                    byte[] urlBuffer = new byte[urlLen];
+                                    PdfiumNative.FPDFAction_GetURIPath(_doc, action, urlBuffer, urlLen);
+                                    externalUrl = System.Text.Encoding.UTF8.GetString(urlBuffer, 0, (int)urlLen - 1).Trim();
+                                }
+                            }
+                            else
+                            {
+                                dest = PdfiumNative.FPDFAction_GetDest(_doc, action);
+                            }
+                        }
+                    }
+
+                    if (dest != IntPtr.Zero)
+                    {
+                        int targetIdx = PdfiumNative.FPDFDest_GetDestPageIndex(_doc, dest);
+                        if (targetIdx >= 0 && targetIdx < PageCount)
+                        {
+                            targetPage = targetIdx + 1;
+                            if (PdfiumNative.FPDFDest_GetLocationInPage(
+                                    dest,
+                                    out int hasX,
+                                    out int hasY,
+                                    out int _,
+                                    out float destX,
+                                    out float destY,
+                                    out float _) != 0)
+                            {
+                                if (hasX != 0) targetNormX = destX;
+                                if (hasY != 0) targetNormY = destY;
+                            }
+                        }
+                    }
+
+                    if (targetPage.HasValue || !string.IsNullOrWhiteSpace(externalUrl))
+                    {
+                        links.Add(new PdfPageLinkInfo
+                        {
+                            NormLeft = normLeft,
+                            NormTop = normTop,
+                            NormWidth = normWidth,
+                            NormHeight = normHeight,
+                            SourcePage = pageNumber1Based,
+                            TargetPage = targetPage,
+                            TargetNormX = targetNormX,
+                            TargetNormY = targetNormY,
+                            ExternalUrl = externalUrl
+                        });
+                    }
+                }
+            }
+            finally
+            {
+                PdfiumNative.FPDF_ClosePage(page);
+            }
+        }
+
+        return links;
+    }
+
+/// <summary>
+    /// Computes or retrieves from cache the content crop bounding box for the specified page.
+    /// Fast 160px luma-scan detecting text and artwork bounds while trimming empty margins.
+    /// Clamps to safe minimums and returns (0, 0, 1.0, 1.0) for full-bleed pages.
+    /// </summary>
+    public PdfNormalizedRect GetPageCropBox(int pageNumber1Based)
+    {
+        if (_disposed || _doc == IntPtr.Zero || pageNumber1Based < 1 || pageNumber1Based > PageCount)
+            return new PdfNormalizedRect(0, 0, 1.0, 1.0);
+
+        return _pageCropBoxes.GetOrAdd(pageNumber1Based, CalculatePageCropBoxCore);
+    }
+
+    private PdfNormalizedRect CalculatePageCropBoxCore(int pageNumber1Based)
+    {
+        if (_disposed || _doc == IntPtr.Zero || pageNumber1Based < 1 || pageNumber1Based > PageCount)
+            return new PdfNormalizedRect(0, 0, 1.0, 1.0);
+
+        try
+        {
+            var thumb = RenderPageBgra(pageNumber1Based, zoom: 0.25, maxWidthPx: 160);
+            int w = thumb.Width;
+            int h = thumb.Height;
+            if (w < 16 || h < 16)
+                return new PdfNormalizedRect(0, 0, 1.0, 1.0);
+
+            int stride = thumb.Stride;
+            byte[] px = thumb.Pixels;
+
+            int[] cornerOffsets = [
+                2 * stride + 2 * 4,
+                2 * stride + Math.Max(0, w - 3) * 4,
+                Math.Max(0, h - 3) * stride + 2 * 4,
+                Math.Max(0, h - 3) * stride + Math.Max(0, w - 3) * 4
+            ];
+            int bgLumaSum = 0;
+            foreach (int o in cornerOffsets)
+            {
+                if (o + 2 < px.Length)
+                {
+                    bgLumaSum += (int)(0.114 * px[o] + 0.587 * px[o + 1] + 0.299 * px[o + 2]);
+                }
+            }
+            int bgLuma = bgLumaSum / 4;
+
+            int[] colHits = new int[w];
+            int[] rowHits = new int[h];
+            const int noiseThreshold = 18;
+
+            for (int y = 0; y < h; y++)
+            {
+                int rowStart = y * stride;
+                for (int x = 0; x < w; x++)
+                {
+                    int o = rowStart + x * 4;
+                    if (o + 2 < px.Length)
+                    {
+                        int luma = (int)(0.114 * px[o] + 0.587 * px[o + 1] + 0.299 * px[o + 2]);
+                        if (Math.Abs(luma - bgLuma) > noiseThreshold)
+                        {
+                            colHits[x]++;
+                            rowHits[y]++;
+                        }
+                    }
+                }
+            }
+
+            int minContentPerCol = Math.Max(2, (int)(h * 0.015));
+            int minContentPerRow = Math.Max(2, (int)(w * 0.015));
+
+            int minX = 0;
+            while (minX < w && colHits[minX] < minContentPerCol) minX++;
+
+            int maxX = w - 1;
+            while (maxX > minX && colHits[maxX] < minContentPerCol) maxX--;
+
+            int minY = 0;
+            while (minY < h && rowHits[minY] < minContentPerRow) minY++;
+
+            int maxY = h - 1;
+            while (maxY > minY && rowHits[maxY] < minContentPerRow) maxY--;
+
+            if (minX >= maxX || minY >= maxY)
+                return new PdfNormalizedRect(0, 0, 1.0, 1.0);
+
+            // Add 2% safety padding
+            double padX = (maxX - minX) * 0.02;
+            double padY = (maxY - minY) * 0.02;
+
+            double normX = Math.Max(0.0, (minX - padX) / w);
+            double normY = Math.Max(0.0, (minY - padY) / h);
+            double normR = Math.Min(1.0, (maxX + padX) / w);
+            double normB = Math.Min(1.0, (maxY + padY) / h);
+
+            double normW = normR - normX;
+            double normH = normB - normY;
+
+            // Full bleed / full page artwork check
+            if (normW >= 0.94 && normH >= 0.94)
+                return new PdfNormalizedRect(0, 0, 1.0, 1.0);
+
+            // Safety clamp: prevent over-zooming on short titles or dedication pages
+            if (normW < 0.55)
+            {
+                double cx = (normX + normR) / 2.0;
+                normW = 0.55;
+                normX = Math.Clamp(cx - normW / 2.0, 0.0, 1.0 - normW);
+            }
+            if (normH < 0.55)
+            {
+                double cy = (normY + normB) / 2.0;
+                normH = 0.55;
+                normY = Math.Clamp(cy - normH / 2.0, 0.0, 1.0 - normH);
+            }
+
+            return new PdfNormalizedRect(normX, normY, normW, normH);
+        }
+        catch
+        {
+            return new PdfNormalizedRect(0, 0, 1.0, 1.0);
+        }
+    }
+
+    public RenderedPageBuffer? RenderPreviewRegionBgra(
+        int pageNumber1Based,
+        double? targetNormY = null,
+        int targetWidthPx = 420,
+        int targetHeightPx = 220,
+        bool smartThemeFilter = true,
+        uint backgroundArgb = 0xFF1E1E1E,
+        uint pageTextArgb = 0xFFE0E0E0,
+        bool isDarkTheme = true)
+    {
+        if (_disposed || _doc == IntPtr.Zero || pageNumber1Based < 1 || pageNumber1Based > PageCount)
+            return null;
+
+        int pageIndex = pageNumber1Based - 1;
+        lock (PdfiumNative.SyncRoot)
+        {
+            IntPtr page = PdfiumNative.FPDF_LoadPage(_doc, pageIndex);
+            if (page == IntPtr.Zero)
+                return null;
+
+            try
+            {
+                double ptW = PdfiumNative.FPDF_GetPageWidth(page);
+                double ptH = PdfiumNative.FPDF_GetPageHeight(page);
+                if (ptW <= 0) ptW = 612;
+                if (ptH <= 0) ptH = 792;
+
+                double scale = (double)targetWidthPx / ptW;
+                int fullRenderW = targetWidthPx;
+                int fullRenderH = Math.Max(targetHeightPx, (int)Math.Round(ptH * scale));
+
+                // Calculate vertical crop slice around targetNormY
+                double targetYRatio = targetNormY.HasValue ? Math.Clamp(targetNormY.Value, 0.0, 1.0) : 0.0;
+                int desiredCenterY = (int)Math.Round(targetYRatio * fullRenderH);
+                int startY = Math.Clamp(desiredCenterY - (targetHeightPx / 3), 0, Math.Max(0, fullRenderH - targetHeightPx));
+
+                IntPtr bmp = PdfiumNative.FPDFBitmap_CreateEx(targetWidthPx, targetHeightPx, 4, IntPtr.Zero, targetWidthPx * 4);
+                if (bmp == IntPtr.Zero)
+                    return null;
+
+                try
+                {
+                    uint initialCanvas = smartThemeFilter ? 0xFFFFFFFFu : backgroundArgb;
+                    PdfiumNative.FPDFBitmap_FillRect(bmp, 0, 0, targetWidthPx, targetHeightPx, initialCanvas);
+
+                    int flags = PdfiumNative.FPDF_ANNOT | PdfiumNative.FPDF_LCD_TEXT | PdfiumNative.FPDF_RENDER_LIMITEDIMAGECACHE;
+                    // Render with negative start_y to extract the vertical crop slice
+                    PdfiumNative.FPDF_RenderPageBitmap(bmp, page, 0, -startY, fullRenderW, fullRenderH, 0, flags);
+
+                    IntPtr bufPtr = PdfiumNative.FPDFBitmap_GetBuffer(bmp);
+                    int stride = PdfiumNative.FPDFBitmap_GetStride(bmp);
+                    int byteLen = stride * targetHeightPx;
+                    byte[] pixels = new byte[byteLen];
+                    Marshal.Copy(bufPtr, pixels, 0, byteLen);
+
+                    if (smartThemeFilter)
+                    {
+                        ApplySmartThemeColorFilter(pixels, byteLen, backgroundArgb, pageTextArgb, isDarkTheme);
+                    }
+
+                    return new RenderedPageBuffer(pageNumber1Based, targetWidthPx, targetHeightPx, stride, pixels);
+                }
+                finally
+                {
+                    PdfiumNative.FPDFBitmap_Destroy(bmp);
+                }
+            }
+            finally
+            {
+                PdfiumNative.FPDF_ClosePage(page);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Renders an exact normalized sub-region of a page in high-resolution BGRA (e.g. 300 DPI for OCR or clipping).
+    /// </summary>
+    public RenderedPageBuffer? RenderPageExactRegionBgra(
+        int pageNumber1Based,
+        PdfNormalizedRect normRegion,
+        double scale = 3.0)
+    {
+        if (_disposed || _doc == IntPtr.Zero || pageNumber1Based < 1 || pageNumber1Based > PageCount)
+            return null;
+
+        int pageIndex = pageNumber1Based - 1;
+        lock (PdfiumNative.SyncRoot)
+        {
+            IntPtr page = PdfiumNative.FPDF_LoadPage(_doc, pageIndex);
+            if (page == IntPtr.Zero)
+                return null;
+
+            try
+            {
+                double ptW = PdfiumNative.FPDF_GetPageWidth(page);
+                double ptH = PdfiumNative.FPDF_GetPageHeight(page);
+                if (ptW <= 0) ptW = 612;
+                if (ptH <= 0) ptH = 792;
+
+                int fullW = (int)Math.Round(ptW * scale);
+                int fullH = (int)Math.Round(ptH * scale);
+
+                int startX = Math.Clamp((int)Math.Round(normRegion.X * fullW), 0, fullW - 1);
+                int startY = Math.Clamp((int)Math.Round(normRegion.Y * fullH), 0, fullH - 1);
+                int cropW = Math.Clamp((int)Math.Round(normRegion.Width * fullW), 16, fullW - startX);
+                int cropH = Math.Clamp((int)Math.Round(normRegion.Height * fullH), 16, fullH - startY);
+
+                IntPtr bmp = PdfiumNative.FPDFBitmap_CreateEx(cropW, cropH, 4, IntPtr.Zero, cropW * 4);
+                if (bmp == IntPtr.Zero)
+                    return null;
+
+                try
+                {
+                    PdfiumNative.FPDFBitmap_FillRect(bmp, 0, 0, cropW, cropH, 0xFFFFFFFFu);
+
+                    int flags = PdfiumNative.FPDF_ANNOT | PdfiumNative.FPDF_LCD_TEXT | PdfiumNative.FPDF_RENDER_LIMITEDIMAGECACHE;
+                    PdfiumNative.FPDF_RenderPageBitmap(bmp, page, -startX, -startY, fullW, fullH, 0, flags);
+
+                    IntPtr bufPtr = PdfiumNative.FPDFBitmap_GetBuffer(bmp);
+                    int stride = PdfiumNative.FPDFBitmap_GetStride(bmp);
+                    int byteLen = stride * cropH;
+                    byte[] pixels = new byte[byteLen];
+                    Marshal.Copy(bufPtr, pixels, 0, byteLen);
+
+                    return new RenderedPageBuffer(pageNumber1Based, cropW, cropH, stride, pixels);
+                }
+                finally
+                {
+                    PdfiumNative.FPDFBitmap_Destroy(bmp);
+                }
+            }
+            finally
+            {
+                PdfiumNative.FPDF_ClosePage(page);
+            }
+        }
     }
 
     public (double Width, double Height) GetPageSizePoints(int pageNumber1Based)
@@ -914,7 +1306,8 @@ public sealed class PdfDocumentSession : IDisposable
                     {
                         chars[i] = (char)buffer[i];
                     }
-                    return new string(chars).Trim();
+                    string rawText = new string(chars).Trim();
+                    return BookHub.Core.Sanity.Cp1251MojibakeRepairService.Repair(rawText, out _);
                 }
                 finally
                 {

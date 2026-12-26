@@ -39,13 +39,24 @@ public static class PdfiumNative
             _ => "win-x64"
         };
 
-        string[] candidatePaths =
-        [
+        var candidates = new List<string>
+        {
             Path.Combine(baseDir, "pdfium.dll"),
             Path.Combine(baseDir, "runtimes", arch, "native", "pdfium.dll")
-        ];
+        };
 
-        foreach (var candidate in candidatePaths)
+        // Пошук угору по дереву каталогів (працює однаково для E:\BookHub\debug\, bin\Debug\net9.0-...\ тощо)
+        var dir = new DirectoryInfo(baseDir);
+        for (int depth = 0; depth < 6 && dir != null; depth++)
+        {
+            candidates.Add(Path.Combine(dir.FullName, "packages", "bblanchon.pdfium.win32", "152.0.7961", "runtimes", arch, "native", "pdfium.dll"));
+            candidates.Add(Path.Combine(dir.FullName, ".nuget", "packages", "bblanchon.pdfium.win32", "152.0.7961", "runtimes", arch, "native", "pdfium.dll"));
+            dir = dir.Parent;
+        }
+
+        candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages", "bblanchon.pdfium.win32", "152.0.7961", "runtimes", arch, "native", "pdfium.dll"));
+
+        foreach (var candidate in candidates)
         {
             if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out var handle))
                 return handle;
@@ -59,6 +70,15 @@ public static class PdfiumNative
     {
         public float Width;
         public float Height;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FS_RECTF
+    {
+        public float Left;
+        public float Top;
+        public float Right;
+        public float Bottom;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -149,6 +169,40 @@ public static class PdfiumNative
     public static extern int FPDFDest_GetDestPageIndex(IntPtr document, IntPtr dest);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDFDest_GetLocationInPage(
+        IntPtr dest,
+        out int hasXVal,
+        out int hasYVal,
+        out int hasZoomVal,
+        out float x,
+        out float y,
+        out float zoom);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDFLink_Enumerate(IntPtr page, ref int start_pos, out IntPtr link_annot);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDFLink_GetAnnotRect(IntPtr link_annot, out FS_RECTF rect);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr FPDFLink_GetDest(IntPtr document, IntPtr link_annot);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr FPDFLink_GetAction(IntPtr link_annot);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint FPDFAction_GetType(IntPtr action);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint FPDFAction_GetURIPath(IntPtr document, IntPtr action, byte[]? buffer, uint buflen);
+
+    public const uint PDFACTION_UNSUPPORTED = 0;
+    public const uint PDFACTION_GOTO = 1;
+    public const uint PDFACTION_REMOTEGOTO = 2;
+    public const uint PDFACTION_URI = 3;
+    public const uint PDFACTION_LAUNCH = 4;
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr FPDFText_LoadPage(IntPtr page);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -208,7 +262,8 @@ public static class PdfiumNative
         if (len <= 2) return string.Empty;
         byte[] buf = new byte[len];
         FPDF_GetMetaText(doc, tag, buf, len);
-        return Encoding.Unicode.GetString(buf, 0, (int)len - 2).Trim('\0', ' ', '\t', '\r', '\n');
+        string raw = Encoding.Unicode.GetString(buf, 0, (int)len - 2).Trim('\0', ' ', '\t', '\r', '\n');
+        return BookHub.Core.Sanity.Cp1251MojibakeRepairService.Repair(raw, out _);
     }
 
     public static string GetBookmarkTitle(IntPtr bookmark)
@@ -217,6 +272,7 @@ public static class PdfiumNative
         if (len <= 2) return string.Empty;
         byte[] buf = new byte[len];
         FPDFBookmark_GetTitle(bookmark, buf, len);
-        return Encoding.Unicode.GetString(buf, 0, (int)len - 2).Trim('\0', ' ', '\t', '\r', '\n');
+        string raw = Encoding.Unicode.GetString(buf, 0, (int)len - 2).Trim('\0', ' ', '\t', '\r', '\n');
+        return BookHub.Core.Sanity.Cp1251MojibakeRepairService.Repair(raw, out _);
     }
 }

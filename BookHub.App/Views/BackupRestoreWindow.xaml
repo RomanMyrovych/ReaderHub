@@ -1,0 +1,385 @@
+<Window x:Class="BookHub.App.Views.BackupRestoreWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Центр резервного копіювання та відновлення (Backup &amp; Restore) — ReaderHub"
+        Icon="pack://application:,,,/Assets/AllReaderBook.ico"
+        Width="1160" Height="740"
+        MinWidth="1000" MinHeight="650"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimaryBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="22,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Заголовок вікна -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Система резервного копіювання та відновлення даних" FontSize="20" FontWeight="Bold" />
+            <TextBlock Text="Створюйте модульні резервні копії (.zip) із вибором потрібних компонентів або відновлюйте бібліотеку на будь-якому ПК з автоматичною перевіркою вмісту архіву та переприв'язкою шляхів."
+                       FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- Дві головні панелі поруч: Створення Бекапу (Зліва) та Відновлення з Бекапу (Справа) -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ================= ЛІВА ПАНЕЛЬ: СТВОРЕННЯ БЕКАПУ ================= -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource BgSecondaryBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Заголовок лівої панелі -->
+                    <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="📦 1. Створення резервної копії (Бекап)" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="Оберіть елементи, які потрібно включити до ZIP-архіву:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+
+                    <!-- Кнопки швидкого вибору -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Style="{StaticResource ModernButtonStyle}" Content="☑️ Виділити всі" Padding="10,4" Margin="0,0,8,0" Click="CreateSelectAll_Click" />
+                        <Button Style="{StaticResource ModernButtonStyle}" Content="☐ Зняти всі" Padding="10,4" Margin="0,0,8,0" Click="CreateDeselectAll_Click" />
+                        <Button Style="{StaticResource ModernButtonStyle}" Content="⚡ Стандартний набір" Padding="10,4" Click="CreateDefaultSet_Click" />
+                    </StackPanel>
+
+                    <!-- Чекбокси елементів бекапу -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                <CheckBox x:Name="ChkCreateSettings" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Налаштування програми та рідера (settings.json)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtCreateSettingsInfo" Text="Теми, геометрія вікон, параметри читалки" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                <CheckBox x:Name="ChkCreateDatabase" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="База даних каталогу (bookhub.db)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtCreateDatabaseInfo" Text="Усі метадані книг, статус та прогрес читання, FTS5 індекс" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                <CheckBox x:Name="ChkCreateHierarchy" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Ієрархія каталогу та віртуальні полиці" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtCreateHierarchyInfo" Text="Розділи, Категорії, Полиці, Розумні колекції (hierarchy_dump.json)" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                <CheckBox x:Name="ChkCreateAnnotations" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Закладки, нотатки, цитати та конспекти Obsidian" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtCreateAnnotationsInfo" Text="Усі виділення маркером та Markdown-конспекти (ObsidianNotes/*.md)" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                <CheckBox x:Name="ChkCreateCovers" IsChecked="True" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Кеш обкладинок книг (cache/*.png)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtCreateCoversInfo" Text="Згенеровані мініатюри обкладинок для миттєвого запуску" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                <CheckBox x:Name="ChkCreateBookFiles" IsChecked="False" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Фізичні файли книг бібліотеки (books/*)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtCreateBookFilesInfo" Text="Портативне пакування всіх файлів книг без прив'язки до старих букв дисків" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,4">
+                                <CheckBox x:Name="ChkCreateDiagnostics" IsChecked="False" Checked="CreateOption_Changed" Unchecked="CreateOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="База даних Системи Моніторингу (diagnostics.db)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtCreateDiagnosticsInfo" Text="Накопичена телеметрія, розтини багів ШІ та звіти дебагу" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Шлях збереження архіву -->
+                    <StackPanel Grid.Row="3" Margin="0,10,0,10">
+                        <TextBlock Text="Шлях для збереження файлу бекапу (.zip):" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0"
+                                     x:Name="TargetBackupZipTextBox"
+                                     FontSize="12"
+                                     Padding="8,6"
+                                     VerticalContentAlignment="Center"
+                                     Background="{DynamicResource BgCardBrush}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     BorderBrush="{DynamicResource BorderSubtleBrush}" />
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="📂 Огляд..."
+                                    Padding="10,6"
+                                    Margin="6,0,0,0"
+                                    Click="BrowseCreateTargetZip_Click" />
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="📁"
+                                    Padding="10,6"
+                                    Margin="6,0,0,0"
+                                    ToolTip="Відкрити папку з бекапами у Провіднику Windows"
+                                    Click="OpenBackupsFolder_Click" />
+                        </Grid>
+                        <TextBlock x:Name="CreateEstimatedSizeText"
+                                   Text="Орієнтовний обсяг обраних даних: розрахунок..."
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   Margin="0,6,0,0" />
+                    </StackPanel>
+
+                    <!-- Кнопка створення бекапу -->
+                    <Button Grid.Row="4"
+                            x:Name="ExecuteCreateBackupButton"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Content="📦 Створити резервну копію (.zip)"
+                            FontSize="13.5"
+                            Padding="16,10"
+                            HorizontalAlignment="Stretch"
+                            Click="ExecuteCreateBackupButton_Click" />
+                </Grid>
+            </Border>
+
+            <!-- ================= ПРАВА ПАНЕЛЬ: ВІДНОВЛЕННЯ З БЕКАПУ ================= -->
+            <Border Grid.Column="2"
+                    Background="{DynamicResource BgSecondaryBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Заголовок правої панелі -->
+                    <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="♻️ 2. Відновлення з резервної копії (Restore)" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="Спочатку оберіть архів бекапу — програма перевірить його вміст і активує лише реально наявні в ньому опції:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- Крок 1: Вибір файлу бекапу -->
+                    <StackPanel Grid.Row="1" Margin="0,0,0,8">
+                        <TextBlock Text="Крок 1. Оберіть ZIP-файл резервної копії:" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox Grid.Column="0"
+                                      x:Name="RestoreArchiveComboBox"
+                                      IsEditable="True"
+                                      FontSize="12"
+                                      Padding="6,5"
+                                      SelectionChanged="RestoreArchiveComboBox_SelectionChanged" />
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Content="📂 Обрати файл бекапу..."
+                                    Padding="12,6"
+                                    Margin="6,0,0,0"
+                                    Click="BrowseRestoreZip_Click" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Паспорт перевірки обраного архіву -->
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource BgCardBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="10,7"
+                            Margin="0,0,0,8">
+                        <TextBlock x:Name="ArchivePassportText"
+                                   Text="ℹ️ Архів ще не обрано. Усі опції відновлення заблоковані до моменту перевірки файлу бекапу."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+                    </Border>
+
+                    <!-- Крок 2: Чекбокси наявних в архіві опцій відновлення (за замовчуванням IsEnabled=False) -->
+                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,7" Margin="0,0,0,5">
+                                <CheckBox x:Name="ChkRestoreSettings" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Відновити налаштування програми та рідера" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtRestoreSettingsStatus" Text="Очікування перевірки архіву..." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,7" Margin="0,0,0,5">
+                                <CheckBox x:Name="ChkRestoreDatabase" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Відновити базу даних каталогу (bookhub.db)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtRestoreDatabaseStatus" Text="Очікування перевірки архіву..." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,7" Margin="0,0,0,5">
+                                <CheckBox x:Name="ChkRestoreHierarchy" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Відновити ієрархію (Розділи, Категорії, Полиці)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtRestoreHierarchyStatus" Text="Очікування перевірки архіву..." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,7" Margin="0,0,0,5">
+                                <CheckBox x:Name="ChkRestoreAnnotations" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Відновити закладки, нотатки та конспекти" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtRestoreAnnotationsStatus" Text="Очікування перевірки архіву..." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,7" Margin="0,0,0,5">
+                                <CheckBox x:Name="ChkRestoreCovers" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Відновити кеш обкладинок книг (cache/*.png)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtRestoreCoversStatus" Text="Очікування перевірки архіву..." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,7" Margin="0,0,0,5">
+                                <CheckBox x:Name="ChkRestoreBookFiles" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Розпакувати фізичні файли книг із бекапу" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtRestoreBookFilesStatus" Text="Очікування перевірки архіву..." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10,7" Margin="0,0,0,4">
+                                <CheckBox x:Name="ChkRestoreDiagnostics" IsEnabled="False" Checked="RestoreOption_Changed" Unchecked="RestoreOption_Changed">
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="Відновити базу Системи Моніторингу (diagnostics.db)" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock x:Name="TxtRestoreDiagnosticsStatus" Text="Очікування перевірки архіву..." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Крок 3: Папка для розпакування файлів книг на поточному ПК (активується, якщо в архіві є книги) -->
+                    <StackPanel Grid.Row="4" x:Name="UnpackBooksDirectoryPanel" IsEnabled="False" Margin="0,8,0,10">
+                        <TextBlock Text="Цільова папка на цьому ПК для розпакування файлів книг (без прив'язки до старих дисків D:\ чи E:\):"
+                                   FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0"
+                                     x:Name="BooksUnpackDirectoryTextBox"
+                                     FontSize="12"
+                                     Padding="8,6"
+                                     VerticalContentAlignment="Center"
+                                     Background="{DynamicResource BgCardBrush}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     BorderBrush="{DynamicResource BorderSubtleBrush}" />
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Content="📂 Обрати папку..."
+                                    Padding="10,6"
+                                    Margin="6,0,0,0"
+                                    Click="BrowseBooksUnpackDir_Click" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Кнопка відновлення -->
+                    <Button Grid.Row="5"
+                            x:Name="ExecuteRestoreButton"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Content="♻️ Відновити вибрані елементи з бекапу"
+                            IsEnabled="False"
+                            FontSize="13.5"
+                            Padding="16,10"
+                            HorizontalAlignment="Stretch"
+                            Click="ExecuteRestoreButton_Click" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Нижня панель прогресу та закриття -->
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ProgressBar Grid.Column="0"
+                         x:Name="BackupProgressBar"
+                         Height="16"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="0"
+                         VerticalAlignment="Center"
+                         Margin="0,0,14,0" />
+
+            <TextBlock Grid.Column="1"
+                       x:Name="BottomStatusText"
+                       Text="Готово до створення резервної копії або перевірки існуючого архіву."
+                       VerticalAlignment="Center"
+                       FontSize="12.5"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="0,0,14,0" />
+
+            <Button Grid.Column="2"
+                    Style="{StaticResource ModernButtonStyle}"
+                    Content="Закрити"
+                    Width="115"
+                    Padding="12,8"
+                    Click="CloseButton_Click" />
+        </Grid>
+    </Grid>
+</Window>

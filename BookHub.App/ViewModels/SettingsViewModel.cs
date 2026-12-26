@@ -1,9 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using BookHub.App.Services;
+using BookHub.App.Views;
 using BookHub.Core.Data;
 using BookHub.Core.Models;
+using BookHub.Core.Plugins;
 using BookHub.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,7 +21,9 @@ public partial class SettingsViewModel : ObservableObject
     private readonly UserSettingsService _settingsService;
     private readonly Func<Task> _onFoldersChangedCallback;
 
+    public LibraryDatabase Database => _database;
     public ObservableCollection<RootFolderRecord> RootFolders { get; } = [];
+    public ObservableCollection<RegisteredPluginDescriptor> InstalledPlugins { get; } = [];
     public IReadOnlyList<LanguageOption> SupportedLanguages => LocalizationService.SupportedLanguages;
 
     [ObservableProperty]
@@ -32,6 +37,12 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private string _cachePathInfo = string.Empty;
+
+    [ObservableProperty]
+    private string _diagnosticsPathInfo = string.Empty;
+
+    [ObservableProperty]
+    private string _deepIndexStatusText = "Аналіз посторінкового індексу BookPagesFts...";
 
     [ObservableProperty]
     private bool _isManagedLibraryEnabled;
@@ -55,6 +66,12 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _managedLibraryCustomPath = string.Empty;
 
+    [ObservableProperty]
+    private bool _classifyOnlyUnassigned;
+
+    [ObservableProperty]
+    private string _libraryFormatBreakdownText = "Аналіз бібліотеки...";
+
     public string ResolvedManagedLibraryPath =>
         _settingsService.Current.GetResolvedManagedLibraryPath();
 
@@ -70,6 +87,7 @@ public partial class SettingsViewModel : ObservableObject
         _onFoldersChangedCallback = onFoldersChangedCallback;
         DatabasePathInfo = _database.DatabasePath;
         CachePathInfo = _database.CacheDirectory;
+        DiagnosticsPathInfo = Path.Combine(LibraryDatabase.DataDirectory, "logs", "diagnostics");
 
         var s = _settingsService.Current;
         string currentCode = s.LanguageCode ?? "uk";
@@ -79,6 +97,47 @@ public partial class SettingsViewModel : ObservableObject
         _isManagedLibraryEnabled = s.IsManagedLibraryEnabled;
         _managedLibraryMoveFiles = s.ManagedLibraryMoveFiles;
         _managedLibraryCustomPath = s.ManagedLibraryCustomPath ?? string.Empty;
+
+        ReloadPluginsList();
+    }
+
+    public void ReloadPluginsList()
+    {
+        InstalledPlugins.Clear();
+        foreach (var p in PluginManagerService.Shared.GetAllPlugins())
+        {
+            InstalledPlugins.Add(p);
+        }
+    }
+
+    [RelayCommand]
+    private async Task TogglePluginStateAsync(RegisteredPluginDescriptor? plugin)
+    {
+        if (plugin == null) return;
+        await PluginManagerService.Shared.TogglePluginAsync(plugin.Manifest.Id);
+    }
+
+    [RelayCommand]
+    private void RescanExternalPlugins()
+    {
+        PluginManagerService.Shared.DiscoverExternalPlugins();
+        ReloadPluginsList();
+    }
+
+    [RelayCommand]
+    private void OpenPluginsFolder()
+    {
+        try
+        {
+            string dir = PluginManagerService.Shared.PluginsRootDirectory;
+            Directory.CreateDirectory(dir);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = dir,
+                UseShellExecute = true
+            });
+        }
+        catch { }
     }
 
     partial void OnIsManagedLibraryEnabledChanged(bool value)
@@ -206,6 +265,116 @@ public partial class SettingsViewModel : ObservableObject
         foreach (var f in folders)
         {
             RootFolders.Add(f);
+        }
+
+        await RefreshClassificationBreakdownAsync();
+    }
+
+    public Task NotifyLibraryRestoredAsync() => _onFoldersChangedCallback();
+
+    [RelayCommand]
+    private void OpenDatabaseFolder()
+    {
+        try
+        {
+            string dir = Path.GetDirectoryName(DatabasePathInfo) ?? LibraryDatabase.DataDirectory;
+            Directory.CreateDirectory(dir);
+            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    [RelayCommand]
+    private void OpenCacheFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(CachePathInfo);
+            Process.Start(new ProcessStartInfo { FileName = CachePathInfo, UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    [RelayCommand]
+    private void OpenDiagnosticsFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(DiagnosticsPathInfo);
+            Process.Start(new ProcessStartInfo { FileName = DiagnosticsPathInfo, UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    public async Task RefreshClassificationBreakdownAsync()
+    {
+        try
+        {
+            var bd = await _database.GetLibraryFormatBreakdownAsync();
+            LibraryFormatBreakdownText =
+                $"Знайдено: PDF: {bd.PdfCount} • EPUB: {bd.EpubCount} • FB2: {bd.Fb2Count} • DJVU/CBZ: {bd.DjvuCbzCount} • Інші: {bd.DocsCount + bd.MobiCount}  |  " +
+                $"Всього: {bd.TotalBooks} (📥 Нерозподілені: {bd.UnassignedBooks} • 🧠 Вивчених правил: {bd.LearnedRulesCount})";
+
+            long indexedPages = await _database.GetBookPagesFtsCountAsync();
+            var unindexed = await _database.GetUnindexedDeepFtsBooksAsync(200);
+            var ocrPending = await _database.GetBooksNeedingIdleOcrIndexAsync(50);
+            DeepIndexStatusText =
+                $"Проіндексовано сторінок/розділів у BookPagesFts: {indexedPages}  •  У черзі індексації: {unindexed.Count} книг  •  Очікують Idle OCR: {ocrPending.Count}";
+        }
+        catch
+        {
+            LibraryFormatBreakdownText = "Готово до автокласифікації книг.";
+            DeepIndexStatusText = "Посторінковий індекс BookPagesFts готовий до роботи.";
+        }
+    }
+
+    [RelayCommand]
+    private async Task LaunchAutoClassificationAsync()
+    {
+        var allBooks = await _database.GetAllBooksAsync();
+        if (allBooks.Count == 0)
+        {
+            MessageBox.Show(
+                "У каталозі ще немає книг. Спочатку додайте папку та запустіть сканування.",
+                "Автокласифікація ReaderHub",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var previewVm = new AutoClassificationPreviewViewModel(_database, allBooks)
+        {
+            KeepAlreadyAssignedBooksInPlace = ClassifyOnlyUnassigned,
+            PreferUserExistingStructure = true
+        };
+        var previewWin = new AutoClassificationPreviewWindow(previewVm)
+        {
+            Owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
+        };
+        if (previewWin.ShowDialog() == true)
+        {
+            await RefreshClassificationBreakdownAsync();
+            await _onFoldersChangedCallback();
+        }
+        else
+        {
+            await RefreshClassificationBreakdownAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task ResetTaxonomyRulesAsync()
+    {
+        var res = MessageBox.Show(
+            "Очистити збережені правила Персональної таксономії (вивчені перейменування та прив'язки ключових слів)?",
+            "Персональна таксономія ReaderHub",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (res == MessageBoxResult.Yes)
+        {
+            await _database.ClearTaxonomyLearningRulesAsync();
+            await RefreshClassificationBreakdownAsync();
         }
     }
 

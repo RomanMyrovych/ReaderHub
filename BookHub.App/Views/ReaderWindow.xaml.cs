@@ -1,3 +1,13 @@
+using System.Windows.Media.Imaging;
+
+using BookHub.Core.Ocr;
+
+using BookHub.Core.Pdf;
+
+using System.Windows.Threading;
+
+using System.Diagnostics;
+
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -12,6 +22,19 @@ namespace BookHub.App.Views;
 
 public partial class ReaderWindow : Window
 {
+
+    // PDF Links and Marquee Snipping OCR
+    private readonly HashSet<Canvas> _loadedLinkCanvases = [];
+    private readonly DispatcherTimer _linkHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(160) };
+    private PdfPageLinkInfo? _hoveredLink;
+    private Border? _hoveredLinkBorder;
+
+    private bool _isSnippingDragging;
+    private Point _snipStartPoint;
+    private int _lastSnippedPageNumber = 1;
+    private PdfNormalizedRect _lastSnippedNormRegion;
+    private BitmapSource? _lastSnippedBitmap;
+
     private readonly ReaderViewModel _viewModel;
     private readonly UserSettingsService _settingsService;
     private readonly Func<Task>? _onClosedCallback;
@@ -29,6 +52,8 @@ public partial class ReaderWindow : Window
         _viewModel = viewModel;
         _settingsService = settingsService;
         _onClosedCallback = onClosedCallback;
+        _linkHoverTimer.Tick += OnLinkHoverTimer_Tick;
+
         DataContext = _viewModel;
         _viewModel.OpenTabs.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateTabOverflowIndicators));
         ObserveActiveTab(_viewModel.ActiveTab);
@@ -638,6 +663,32 @@ public partial class ReaderWindow : Window
 
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+
+        if ((e.Key == Key.O && Keyboard.Modifiers == ModifierKeys.None) ||
+            (e.Key == Key.S && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)))
+        {
+            e.Handled = true;
+            _viewModel.ToggleSnippingToolCommand.Execute(null);
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            if (_viewModel.IsSnippingToolActive)
+            {
+                e.Handled = true;
+                _viewModel.IsSnippingToolActive = false;
+                SnipSelectionRect.Visibility = Visibility.Collapsed;
+                return;
+            }
+            if (OcrResultPopup != null && OcrResultPopup.IsOpen)
+            {
+                e.Handled = true;
+                OcrResultPopup.IsOpen = false;
+                return;
+            }
+        }
+
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
         {
             e.Handled = true;
@@ -657,6 +708,13 @@ public partial class ReaderWindow : Window
                 await _viewModel.NextSearchMatchCommand.ExecuteAsync(null);
             }
             ScrollReaderToCurrentPage();
+            return;
+        }
+
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.P)
+        {
+            e.Handled = true;
+            _viewModel.PrintCurrentPageCommand.Execute(null);
             return;
         }
 
@@ -927,4 +985,577 @@ public partial class ReaderWindow : Window
         }
         return null;
     }
+
+    // ==========================================
+    // PDF Interactive Links Handlers
+    // ==========================================
+
+    private void PdfPageImage_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is Image { Parent: Panel parentPanel })
+        {
+            foreach (UIElement child in parentPanel.Children)
+            {
+                if (child is Canvas canvas && _loadedLinkCanvases.Contains(canvas))
+                {
+                    RenderLinksForCanvas(canvas);
+                }
+            }
+        }
+    }
+
+    private void PdfLinksCanvas_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Canvas canvas)
+        {
+            _loadedLinkCanvases.Add(canvas);
+            RenderLinksForCanvas(canvas);
+        }
+    }
+
+    private void PdfLinksCanvas_Unloaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Canvas canvas)
+        {
+            _loadedLinkCanvases.Remove(canvas);
+            canvas.Children.Clear();
+        }
+    }
+
+    private void PdfLinksCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is Canvas canvas)
+        {
+            RenderLinksForCanvas(canvas);
+        }
+    }
+
+    private static Rect GetRenderedImageRectInCanvas(Canvas canvas)
+    {
+        double canvasW = Math.Max(1.0, canvas.ActualWidth);
+        double canvasH = Math.Max(1.0, canvas.ActualHeight);
+
+        if (canvas.Parent is Panel parentPanel)
+        {
+            foreach (UIElement child in parentPanel.Children)
+            {
+                if (child is Image { Source: { } bmp } img && bmp.Width > 0 && bmp.Height > 0 && img.ActualWidth > 0 && img.ActualHeight > 0)
+                {
+                    Point offset = img.TransformToVisual(canvas).Transform(new Point(0, 0));
+                    return new Rect(offset.X, offset.Y, img.ActualWidth, img.ActualHeight);
+                }
+            }
+        }
+
+        return new Rect(0, 0, canvasW, canvasH);
+    }
+
+    private void RenderLinksForCanvas(Canvas canvas)
+    {
+        canvas.Children.Clear();
+
+        if (!canvas.IsLoaded || _viewModel.ActiveTab is not { } tab || !tab.IsPdfMode)
+            return;
+
+        int pageNumber = canvas.Tag is int p && p > 0 ? p : tab.CurrentPage;
+        if (pageNumber <= 0 || pageNumber > tab.TotalPages)
+            return;
+
+        var links = tab.GetPageLinks(pageNumber);
+        if (links.Count == 0)
+            return;
+
+        Rect imgRect = GetRenderedImageRectInCanvas(canvas);
+        if (imgRect.Width <= 4.0 || imgRect.Height <= 4.0)
+            return;
+
+        var crop = tab.GetPageCropBox(pageNumber);
+
+        foreach (var link in links)
+        {
+            double normX, normY, normW, normH;
+            if (_viewModel.IsAutoCropMarginsEnabled)
+            {
+                normX = (link.NormLeft - crop.X) / crop.Width;
+                normY = (link.NormTop - crop.Y) / crop.Height;
+                normW = link.NormWidth / crop.Width;
+                normH = link.NormHeight / crop.Height;
+
+                if (normX + normW < 0.0 || normX > 1.0 || normY + normH < 0.0 || normY > 1.0)
+                    continue;
+            }
+            else
+            {
+                normX = link.NormLeft;
+                normY = link.NormTop;
+                normW = link.NormWidth;
+                normH = link.NormHeight;
+            }
+
+            double x = imgRect.X + normX * imgRect.Width;
+            double y = imgRect.Y + normY * imgRect.Height;
+            double w = Math.Max(6.0, normW * imgRect.Width);
+            double h = Math.Max(10.0, normH * imgRect.Height);
+
+            var border = new Border
+            {
+                Width = w,
+                Height = h,
+                Background = Brushes.Transparent,
+                BorderBrush = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand,
+                Tag = link,
+                ToolTip = link.IsExternal ? link.ExternalUrl : (link.TargetPage.HasValue ? $"Сторінка {link.TargetPage.Value} (Alt+← для повернення)" : null)
+            };
+
+            border.MouseEnter += (s, e) =>
+            {
+                border.Background = new SolidColorBrush(Color.FromArgb(0x28, 0x38, 0xBD, 0xF8));
+                border.BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0x38, 0xBD, 0xF8));
+                border.BorderThickness = new Thickness(0, 0, 0, 1.5);
+
+                _hoveredLink = link;
+                _hoveredLinkBorder = border;
+                _linkHoverTimer.Stop();
+                _linkHoverTimer.Start();
+            };
+
+            border.MouseLeave += (s, e) =>
+            {
+                border.Background = Brushes.Transparent;
+                border.BorderBrush = Brushes.Transparent;
+                border.BorderThickness = new Thickness(0);
+
+                if (_hoveredLinkBorder == border)
+                {
+                    _linkHoverTimer.Stop();
+                    _hoveredLink = null;
+                    _hoveredLinkBorder = null;
+                    if (LinkHoverPopup != null)
+                        LinkHoverPopup.IsOpen = false;
+                }
+            };
+
+            border.MouseLeftButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                _linkHoverTimer.Stop();
+                if (LinkHoverPopup != null) LinkHoverPopup.IsOpen = false;
+
+                if (link.IsExternal && !string.IsNullOrWhiteSpace(link.ExternalUrl))
+                {
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = link.ExternalUrl,
+                            UseShellExecute = true
+                        });
+                    }
+                    catch { }
+                }
+                else if (link.TargetPage.HasValue)
+                {
+                    _ = _viewModel.NavigateWithHistoryAsync(link.TargetPage.Value, link.TargetNormY ?? 0.0);
+                }
+            };
+
+            Canvas.SetLeft(border, x);
+            Canvas.SetTop(border, y);
+            canvas.Children.Add(border);
+        }
+    }
+
+    private async void OnLinkHoverTimer_Tick(object? sender, EventArgs e)
+    {
+        _linkHoverTimer.Stop();
+
+        if (_hoveredLink == null || _hoveredLinkBorder == null || !_hoveredLinkBorder.IsLoaded)
+            return;
+
+        if (_hoveredLink.IsExternal || !_hoveredLink.TargetPage.HasValue)
+            return;
+
+        int targetPage = _hoveredLink.TargetPage.Value;
+        double targetNormY = _hoveredLink.TargetNormY ?? 0.0;
+
+        if (_viewModel.ActiveTab is not { } tab)
+            return;
+
+        var previewBitmap = await tab.RenderPreviewSnippetAsync(targetPage, targetNormY);
+        if (previewBitmap == null || _hoveredLinkBorder == null || !_hoveredLinkBorder.IsMouseOver)
+            return;
+
+        LinkHoverTitleText.Text = $"Сторінка {targetPage}";
+        LinkHoverPreviewImage.Source = previewBitmap;
+        LinkHoverPopup.PlacementTarget = _hoveredLinkBorder;
+        LinkHoverPopup.IsOpen = true;
+    }
+
+    // ==========================================
+    // Tools Drawer Handlers
+    // ==========================================
+
+    private void ToolsDrawer_MouseEnter(object sender, MouseEventArgs e)
+    {
+        _viewModel.IsToolsDrawerOpen = true;
+    }
+
+    private void ToolsDrawer_MouseLeave(object sender, MouseEventArgs e)
+    {
+        _viewModel.IsToolsDrawerOpen = false;
+    }
+
+    private void ToolsDrawerHandle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _viewModel.IsToolsDrawerOpen = !_viewModel.IsToolsDrawerOpen;
+    }
+
+    // ==========================================
+    // Marquee Snipping & Windows OCR Handlers
+    // ==========================================
+
+    private void SnippingOverlayCanvas_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        _isSnippingDragging = true;
+        _snipStartPoint = e.GetPosition(SnippingOverlayCanvas);
+        Canvas.SetLeft(SnipSelectionRect, _snipStartPoint.X);
+        Canvas.SetTop(SnipSelectionRect, _snipStartPoint.Y);
+        SnipSelectionRect.Width = 0;
+        SnipSelectionRect.Height = 0;
+        SnipSelectionRect.Visibility = Visibility.Visible;
+        SnippingOverlayCanvas.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void SnippingOverlayCanvas_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isSnippingDragging) return;
+        Point cur = e.GetPosition(SnippingOverlayCanvas);
+        double x = Math.Min(_snipStartPoint.X, cur.X);
+        double y = Math.Min(_snipStartPoint.Y, cur.Y);
+        double w = Math.Abs(cur.X - _snipStartPoint.X);
+        double h = Math.Abs(cur.Y - _snipStartPoint.Y);
+        Canvas.SetLeft(SnipSelectionRect, x);
+        Canvas.SetTop(SnipSelectionRect, y);
+        SnipSelectionRect.Width = w;
+        SnipSelectionRect.Height = h;
+        e.Handled = true;
+    }
+
+    private async void SnippingOverlayCanvas_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isSnippingDragging) return;
+        _isSnippingDragging = false;
+        SnippingOverlayCanvas.ReleaseMouseCapture();
+        SnipSelectionRect.Visibility = Visibility.Collapsed;
+        _viewModel.IsSnippingToolActive = false;
+        e.Handled = true;
+
+        Point cur = e.GetPosition(SnippingOverlayCanvas);
+        double x = Math.Min(_snipStartPoint.X, cur.X);
+        double y = Math.Min(_snipStartPoint.Y, cur.Y);
+        double w = Math.Abs(cur.X - _snipStartPoint.X);
+        double h = Math.Abs(cur.Y - _snipStartPoint.Y);
+
+        if (w < 12 || h < 12) return; // Ignore tiny accidental drags
+
+        Rect snipRect = new Rect(x, y, w, h);
+        await ProcessSnippedRegionAsync(snipRect);
+    }
+
+    private async Task ProcessSnippedRegionAsync(Rect snipCanvasRect)
+    {
+        var tab = _viewModel.ActiveTab;
+        if (tab == null || !tab.IsPdfMode) return;
+
+        Image? targetImage = null;
+        int pageNum = tab.CurrentPage;
+        Rect maxOverlap = Rect.Empty;
+
+        List<Image> visibleImages = new();
+        FindAllVisualChildren(PrimaryViewportHost, visibleImages);
+
+        foreach (var img in visibleImages)
+        {
+            if (img.ActualWidth <= 0 || img.ActualHeight <= 0 || !img.IsVisible) continue;
+            try
+            {
+                var transform = img.TransformToVisual(SnippingOverlayCanvas);
+                Rect imgBounds = transform.TransformBounds(new Rect(0, 0, img.ActualWidth, img.ActualHeight));
+                Rect overlap = Rect.Intersect(snipCanvasRect, imgBounds);
+                if (!overlap.IsEmpty && (maxOverlap.IsEmpty || (overlap.Width * overlap.Height > maxOverlap.Width * maxOverlap.Height)))
+                {
+                    maxOverlap = overlap;
+                    targetImage = img;
+                }
+            }
+            catch { }
+        }
+
+        double normX, normY, normW, normH;
+        if (targetImage != null && !maxOverlap.IsEmpty)
+        {
+            var transform = targetImage.TransformToVisual(SnippingOverlayCanvas);
+            Rect imgBounds = transform.TransformBounds(new Rect(0, 0, targetImage.ActualWidth, targetImage.ActualHeight));
+            normX = Math.Clamp((maxOverlap.X - imgBounds.X) / imgBounds.Width, 0.0, 1.0);
+            normY = Math.Clamp((maxOverlap.Y - imgBounds.Y) / imgBounds.Height, 0.0, 1.0);
+            normW = Math.Clamp(maxOverlap.Width / imgBounds.Width, 0.01, 1.0 - normX);
+            normH = Math.Clamp(maxOverlap.Height / imgBounds.Height, 0.01, 1.0 - normY);
+
+            if (targetImage.DataContext is ContinuousPageViewModel cp)
+            {
+                pageNum = cp.PageNumber;
+            }
+            else if (tab.IsTwoPageSpreadMode && targetImage.Source == tab.SecondSpreadPageImage)
+            {
+                pageNum = Math.Min(tab.TotalPages, tab.CurrentPage + 1);
+            }
+            else
+            {
+                pageNum = tab.CurrentPage;
+            }
+        }
+        else
+        {
+            normX = Math.Clamp(snipCanvasRect.X / Math.Max(1.0, SnippingOverlayCanvas.ActualWidth), 0.0, 1.0);
+            normY = Math.Clamp(snipCanvasRect.Y / Math.Max(1.0, SnippingOverlayCanvas.ActualHeight), 0.0, 1.0);
+            normW = Math.Clamp(snipCanvasRect.Width / Math.Max(1.0, SnippingOverlayCanvas.ActualWidth), 0.01, 1.0 - normX);
+            normH = Math.Clamp(snipCanvasRect.Height / Math.Max(1.0, SnippingOverlayCanvas.ActualHeight), 0.01, 1.0 - normY);
+            pageNum = tab.CurrentPage;
+        }
+
+        if (_viewModel.IsAutoCropMarginsEnabled)
+        {
+            var crop = tab.GetPageCropBox(pageNum);
+            normX = crop.X + normX * crop.Width;
+            normY = crop.Y + normY * crop.Height;
+            normW = normW * crop.Width;
+            normH = normH * crop.Height;
+        }
+
+        _lastSnippedPageNumber = pageNum;
+        _lastSnippedNormRegion = new PdfNormalizedRect(normX, normY, normW, normH);
+
+        _lastSnippedBitmap = await tab.RenderRegionBitmapAsync(pageNum, _lastSnippedNormRegion);
+
+        // Position popup near snip area, clamped within screen work area
+        Point screenPt = SnippingOverlayCanvas.PointToScreen(new Point(snipCanvasRect.Right, snipCanvasRect.Bottom));
+        Point screenPtTop = SnippingOverlayCanvas.PointToScreen(new Point(snipCanvasRect.Left, snipCanvasRect.Top));
+        var dpi = VisualTreeHelper.GetDpi(this);
+        double popupWidth = 660;
+        double popupHeight = 360;
+        double targetX = (screenPt.X / dpi.DpiScaleX) - 380;
+        double workAreaWidth = SystemParameters.WorkArea.Width;
+        double workAreaHeight = SystemParameters.WorkArea.Height;
+        if (targetX < 20) targetX = 20;
+        if (targetX + popupWidth > workAreaWidth - 20) targetX = Math.Max(20, workAreaWidth - popupWidth - 20);
+
+        double targetY = (screenPt.Y / dpi.DpiScaleY) + 10;
+        if (targetY + popupHeight > workAreaHeight - 20)
+        {
+            // Position above the snipped area if bottom would clip screen edge
+            targetY = Math.Max(20, (screenPtTop.Y / dpi.DpiScaleY) - popupHeight - 10);
+        }
+
+        OcrResultPopup.HorizontalOffset = targetX;
+        OcrResultPopup.VerticalOffset = targetY;
+        OcrResultPopup.IsOpen = true;
+
+        if (OcrLanguageComboBox.ItemsSource == null)
+        {
+            OcrLanguageComboBox.ItemsSource = _viewModel.AvailableOcrLanguages;
+            var bestLang = WindowsOcrService.Instance.GetBestMatchingLanguage("uk");
+            if (bestLang != null)
+                OcrLanguageComboBox.SelectedValue = bestLang.LanguageTag;
+            else if (_viewModel.AvailableOcrLanguages.Count > 0)
+                OcrLanguageComboBox.SelectedIndex = 0;
+        }
+
+        await RunOcrAsync();
+    }
+
+    private async Task RunOcrAsync()
+    {
+        var tab = _viewModel.ActiveTab;
+        if (tab == null || !tab.IsPdfMode) return;
+
+        OcrLoadingOverlay.Visibility = Visibility.Visible;
+        OcrNotificationBadge.Text = string.Empty;
+        OcrResultTextBox.Text = string.Empty;
+
+        string? langTag = OcrLanguageComboBox.SelectedValue as string;
+        var result = await tab.RecognizeRegionOcrAsync(_lastSnippedPageNumber, _lastSnippedNormRegion, langTag);
+
+        OcrLoadingOverlay.Visibility = Visibility.Collapsed;
+
+        if (result.Success)
+        {
+            OcrResultTextBox.Text = result.Text;
+            OcrNotificationBadge.Text = "✓ " + (TryFindResource("Loc_OcrCompleted") as string ?? "Розпізнано!");
+        }
+        else
+        {
+            OcrNotificationBadge.Text = "⚠ " + (result.ErrorMessage ?? (TryFindResource("Loc_OcrFailed") as string ?? "Помилка розпізнавання"));
+        }
+    }
+
+    private async void OcrLanguageComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (OcrResultPopup.IsOpen && _lastSnippedBitmap != null)
+        {
+            await RunOcrAsync();
+        }
+    }
+
+    private void OcrResultPopup_CloseClick(object sender, RoutedEventArgs e)
+    {
+        OcrResultPopup.IsOpen = false;
+    }
+
+    private void OcrCopyButton_Click(object sender, RoutedEventArgs e)
+    {
+        string text = OcrResultTextBox.Text;
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            Clipboard.SetText(text);
+            OcrNotificationBadge.Text = "✓ " + (TryFindResource("Loc_ToastCopied") as string ?? "Скопійовано!");
+        }
+    }
+
+    private async void OcrAddToNotesButton_Click(object sender, RoutedEventArgs e)
+    {
+        string text = OcrResultTextBox.Text;
+        if (!string.IsNullOrWhiteSpace(text) && _viewModel.ActiveTab != null)
+        {
+            await _viewModel.ActiveTab.AddOcrAnnotationAsync(_lastSnippedPageNumber, text);
+            OcrNotificationBadge.Text = "✓ " + (TryFindResource("Loc_AnnotationSaved") as string ?? "Збережено в нотатки!");
+        }
+    }
+
+    private void OcrQuoteButton_Click(object sender, RoutedEventArgs e)
+    {
+        string text = OcrResultTextBox.Text;
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            _viewModel.NewQuoteInput = text.Length > 90 ? text[..90].TrimEnd() + "..." : text;
+            _viewModel.NewCommentInput = text;
+            OcrResultPopup.IsOpen = false;
+        }
+    }
+
+    private void OcrCaptureImageButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastSnippedBitmap != null)
+        {
+            Clipboard.SetImage(_lastSnippedBitmap);
+            OcrNotificationBadge.Text = "✓ " + (TryFindResource("Loc_ToastCopied") as string ?? "Зображення в буфері!");
+        }
+    }
+
+    // ==========================================
+    // Obsidian Export Integration Handlers
+    // ==========================================
+
+    private async void OcrAiCleanButton_Click(object sender, RoutedEventArgs e)
+    {
+        string text = OcrResultTextBox.Text;
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        try
+        {
+            OcrAiCleanButton.IsEnabled = false;
+            OcrNotificationBadge.Text = "⏳ Обробка ШІ (Coder-1.5B)...";
+            var ai = BookHub.Core.Ai.LocalAiInferenceService.Shared;
+            var res = await ai.CleanOcrTextAsync(text);
+            if (res.IsSuccess && !string.IsNullOrWhiteSpace(res.Value))
+            {
+                OcrResultTextBox.Text = res.Value;
+                OcrNotificationBadge.Text = "✨ Виправлено ШІ!";
+            }
+            else
+            {
+                OcrNotificationBadge.Text = "⚠️ " + (res.ErrorMessage ?? "Недоступно");
+            }
+        }
+        catch (Exception)
+        {
+            OcrNotificationBadge.Text = "⚠️ Помилка ШІ";
+        }
+        finally
+        {
+            OcrAiCleanButton.IsEnabled = true;
+        }
+    }
+
+    private void OcrSendToObsidianButton_Click(object sender, RoutedEventArgs e)
+    {
+        string text = OcrResultTextBox.Text;
+        if (string.IsNullOrWhiteSpace(text) || _viewModel.ActiveTab == null)
+            return;
+
+        var tab = _viewModel.ActiveTab;
+        var book = tab.Book;
+        var settings = _viewModel.SettingsService.Current;
+
+        // Prompt for settings if vault path is unset
+        if (string.IsNullOrWhiteSpace(settings.ObsidianVaultPath) || !Directory.Exists(settings.ObsidianVaultPath))
+        {
+            var dialog = new ObsidianExportSettingsDialog(_viewModel.SettingsService)
+            {
+                Owner = this
+            };
+            if (dialog.ShowDialog() != true)
+            {
+                return;
+            }
+            settings = _viewModel.SettingsService.Current;
+        }
+
+        var result = ObsidianExporterService.ExportNote(
+            settings.ObsidianVaultPath,
+            settings.ObsidianNoteTemplate,
+            text,
+            book,
+            _lastSnippedPageNumber,
+            tab.TotalPages,
+            settings.ObsidianExportMode);
+
+        if (result.IsSuccess)
+        {
+            OcrNotificationBadge.Text = "✓ " + (TryFindResource("Loc_ExportedToObsidian") as string ?? "Експортовано в Obsidian!");
+        }
+        else
+        {
+            MessageBox.Show(result.ErrorMessage ?? "Невідома помилка", "Помилка експорту в Obsidian", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OcrObsidianTemplateButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ObsidianExportSettingsDialog(_viewModel.SettingsService)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            OcrNotificationBadge.Text = "✓ " + (TryFindResource("Loc_ObsidianTemplateSaved") as string ?? "Шаблон Obsidian збережено!");
+        }
+    }
+
+    private static void FindAllVisualChildren<T>(DependencyObject parent, List<T> results) where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T typed)
+                results.Add(typed);
+            FindAllVisualChildren(child, results);
+        }
+    }
+
 }

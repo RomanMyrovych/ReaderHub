@@ -8,7 +8,7 @@ public static class ThemeManagerService
 {
     public static IReadOnlyList<ThemePreset> Presets => ThemeCatalog.Presets;
 
-    public static ThemePreset CurrentTheme { get; private set; } = Presets[2]; // Default Obsidian Dark
+    public static ThemePreset CurrentTheme { get; private set; } = ThemeCatalog.GetByName("Obsidian Dark");
 
     public static event Action<ThemePreset>? ThemeChanged;
 

@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -8,6 +8,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BookHub.App", "BookHub.App\BookHub.App.csproj", "{E9719B86-6673-411D-88BB-98E6FE6A6774}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllReaderBook", "AllReaderBook\AllReaderBook.csproj", "{A34D8F11-8B2C-4E90-9A15-3C6E9120B7D2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BookSafeRescue", "BookSafeRescue\BookSafeRescue.csproj", "{492AB34B-57B2-44D3-B379-00F6F15C37F6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -55,6 +57,18 @@ Global
 		{A34D8F11-8B2C-4E90-9A15-3C6E9120B7D2}.Release|x64.Build.0 = Release|Any CPU
 		{A34D8F11-8B2C-4E90-9A15-3C6E9120B7D2}.Release|x86.ActiveCfg = Release|Any CPU
 		{A34D8F11-8B2C-4E90-9A15-3C6E9120B7D2}.Release|x86.Build.0 = Release|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Debug|x64.Build.0 = Debug|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Debug|x86.Build.0 = Debug|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Release|x64.ActiveCfg = Release|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Release|x64.Build.0 = Release|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Release|x86.ActiveCfg = Release|Any CPU
+		{492AB34B-57B2-44D3-B379-00F6F15C37F6}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
