@@ -82,8 +82,9 @@ public static class BookProgressSyncService
 
             return new CatalogBookProgressSnapshot(id, currentPage, totalPages, progress, lastOpenedAt);
         }
-        catch
+        catch (Exception ex)
         {
+            BookHub.Core.Reliability.AppLogger.Warn(ex, $"TryReadProgressFromCatalogDb failed for '{filePath}' (BookId={bookId})");
             return null;
         }
     }
@@ -153,9 +154,10 @@ public static class BookProgressSyncService
             cmd.Parameters.AddWithValue("@Now", lastOpenedAt.ToString("O"));
             cmd.ExecuteNonQuery();
         }
-        catch
+        catch (Exception ex)
         {
-            // Never disrupt reading if catalog DB is unavailable or locked
+            // Do not crash reading session if catalog DB is locked, but record the failure
+            BookHub.Core.Reliability.AppLogger.Warn(ex, $"TryWriteProgressToCatalogDb failed for '{filePath}' (BookId={bookId}, Page={currentPage})");
         }
     }
 
@@ -237,8 +239,9 @@ public static class BookProgressSyncService
         {
             return Path.GetFullPath(path.Trim('"', ' '));
         }
-        catch
+        catch (Exception ex)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(ex, $"NormalizePath failed for '{path}'");
             return path.Trim('"', ' ');
         }
     }

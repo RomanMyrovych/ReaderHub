@@ -73,7 +73,7 @@ public partial class BackupRestoreWindow : Window
 
             RestoreArchiveComboBox.ItemsSource = zipFiles;
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "BackupRestoreWindow fallback."); }
     }
 
     private void UpdateCreateEstimatedSizeText()
@@ -170,7 +170,7 @@ public partial class BackupRestoreWindow : Window
                 UseShellExecute = true
             });
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "BackupRestoreWindow fallback."); }
     }
 
     private async void ExecuteCreateBackupButton_Click(object sender, RoutedEventArgs e)

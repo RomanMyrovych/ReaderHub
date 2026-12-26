@@ -3603,7 +3603,7 @@ modified = true;
 
 }
 
-catch { }
+catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainViewModel fallback."); }
 
 }
 
@@ -3611,7 +3611,7 @@ catch { }
 
 }
 
-catch { }
+catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainViewModel fallback."); }
 
 }
 
@@ -3637,7 +3637,7 @@ modified = true;
 
 }
 
-catch { }
+catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainViewModel fallback."); }
 
 }
 

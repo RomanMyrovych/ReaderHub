@@ -803,7 +803,7 @@ if (djvuSb.Length > 0) return djvuSb.ToString();
 
 }
 
-catch { }
+catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookFormatParser fallback."); }
 
 }
 
@@ -2830,7 +2830,7 @@ if (bookRef.Content?.Images?.Local != null)
 
                 }
 
-                catch { }
+                catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookFormatParser fallback."); }
 
             }
 
@@ -2920,7 +2920,7 @@ try
 
         }
 
-        catch { }
+        catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookFormatParser fallback."); }
 
 if (doc.Chapters.Count == 0)
 
@@ -3366,7 +3366,7 @@ while (reader.Read())
 
                     }
 
-                    catch { }
+                    catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookFormatParser fallback."); }
 
                 }
 
@@ -4102,7 +4102,7 @@ meta.CoverImageBytes = ConvertRasterImageToPng(rendered.Image);
 
 }
 
-catch { }
+catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookFormatParser fallback."); }
 
 }
 
@@ -4126,7 +4126,7 @@ sb.AppendLine(txt.Text);
 
 }
 
-catch { }
+catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookFormatParser fallback."); }
 
 }
 
@@ -4218,7 +4218,7 @@ pageText = txt.Text.Trim();
 
 }
 
-catch { }
+catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookFormatParser fallback."); }
 
 if (string.IsNullOrWhiteSpace(pageText))
 
@@ -4306,7 +4306,7 @@ pageText = txt.Text.Trim();
 
 }
 
-catch { }
+catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookFormatParser fallback."); }
 
 var blocks = new List<RichBlock>();
 

@@ -137,7 +137,7 @@ public partial class SettingsViewModel : ObservableObject
                 UseShellExecute = true
             });
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "SettingsViewModel operation failed."); }
     }
 
     partial void OnIsManagedLibraryEnabledChanged(bool value)
@@ -188,7 +188,7 @@ public partial class SettingsViewModel : ObservableObject
             {
                 Directory.CreateDirectory(targetLibPath);
             }
-            catch { }
+            catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "SettingsViewModel operation failed."); }
         }
     }
 
@@ -231,7 +231,7 @@ public partial class SettingsViewModel : ObservableObject
             {
                 Directory.CreateDirectory(ResolvedManagedLibraryPath);
             }
-            catch { }
+            catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "SettingsViewModel operation failed."); }
             await ApplyManagedLibraryConsolidationAsync();
         }
     }
@@ -247,7 +247,7 @@ public partial class SettingsViewModel : ObservableObject
             await _scanner.RefreshWatchersAsync();
             await _onFoldersChangedCallback();
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "SettingsViewModel operation failed."); }
     }
 
     partial void OnSelectedLanguageOptionChanged(LanguageOption value)
@@ -281,7 +281,7 @@ public partial class SettingsViewModel : ObservableObject
             Directory.CreateDirectory(dir);
             Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "SettingsViewModel operation failed."); }
     }
 
     [RelayCommand]
@@ -292,7 +292,7 @@ public partial class SettingsViewModel : ObservableObject
             Directory.CreateDirectory(CachePathInfo);
             Process.Start(new ProcessStartInfo { FileName = CachePathInfo, UseShellExecute = true });
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "SettingsViewModel operation failed."); }
     }
 
     [RelayCommand]
@@ -303,7 +303,7 @@ public partial class SettingsViewModel : ObservableObject
             Directory.CreateDirectory(DiagnosticsPathInfo);
             Process.Start(new ProcessStartInfo { FileName = DiagnosticsPathInfo, UseShellExecute = true });
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "SettingsViewModel operation failed."); }
     }
 
     public async Task RefreshClassificationBreakdownAsync()

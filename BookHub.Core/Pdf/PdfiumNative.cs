@@ -58,10 +58,18 @@ public static class PdfiumNative
 
         foreach (var candidate in candidates)
         {
-            if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out var handle))
-                return handle;
+            if (File.Exists(candidate))
+            {
+                if (NativeLibrary.TryLoad(candidate, out var handle))
+                {
+                    BookHub.Core.Reliability.AppLogger.Info($"PDFium loaded from: {candidate}");
+                    return handle;
+                }
+                BookHub.Core.Reliability.AppLogger.Warn($"PDFium file exists but failed to load: {candidate}");
+            }
         }
 
+        BookHub.Core.Reliability.AppLogger.Error($"pdfium.dll not found for architecture '{arch}'. BaseDir='{baseDir}'. Checked {candidates.Count} paths.");
         return IntPtr.Zero;
     }
 

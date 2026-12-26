@@ -130,7 +130,7 @@ public partial class SettingsWindow : Window
 
             UpdateCreateEstimatedSizeText();
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "SettingsWindow fallback."); }
     }
 
     private void PopulateRecentBackupsList()
@@ -148,7 +148,7 @@ public partial class SettingsWindow : Window
 
             RestoreArchiveComboBox.ItemsSource = zipFiles;
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "SettingsWindow fallback."); }
     }
 
     private void UpdateCreateEstimatedSizeText()
@@ -236,7 +236,7 @@ public partial class SettingsWindow : Window
                 UseShellExecute = true
             });
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "SettingsWindow fallback."); }
     }
 
     private async void ExecuteCreateBackupButton_Click(object sender, RoutedEventArgs e)

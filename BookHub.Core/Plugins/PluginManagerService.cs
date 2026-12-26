@@ -200,7 +200,7 @@ public sealed class PluginManagerService
                 Directory.CreateDirectory(PluginsRootDirectory);
                 WriteSampleReadmeManifestIfEmpty();
             }
-            catch { }
+            catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "PluginManagerService fallback."); }
 
             // 1. Реєструємо вбудовані еталонні плагіни
             RegisterBuiltInPlugin(typeof(OpenLibraryGoogleBooksMetadataPlugin), ["MetadataSource"]);

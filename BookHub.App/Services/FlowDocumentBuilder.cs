@@ -167,7 +167,7 @@ public static class FlowDocumentBuilder
                                 doc.Blocks.Add(cap);
                             }
                         }
-                        catch { }
+                        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "FlowDocumentBuilder fallback."); }
                     }
                     break;
                 }

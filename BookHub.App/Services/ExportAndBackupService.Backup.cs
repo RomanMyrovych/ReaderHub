@@ -184,7 +184,7 @@ public static class CatalogBackupService
                         est.BookFilesBytes += new FileInfo(b.FilePath).Length;
                         est.BookFilesCount++;
                     }
-                    catch { }
+                    catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ExportAndBackupService cleanup/fallback."); }
                 }
             }
 
@@ -320,7 +320,7 @@ public static class CatalogBackupService
                 }
                 finally
                 {
-                    try { if (File.Exists(tempDbSnap)) File.Delete(tempDbSnap); } catch { }
+                    try { if (File.Exists(tempDbSnap)) File.Delete(tempDbSnap); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ExportAndBackupService cleanup/fallback."); }
                 }
             }
 
@@ -386,7 +386,7 @@ public static class CatalogBackupService
                 }
                 finally
                 {
-                    try { Directory.Delete(tempDir, true); } catch { }
+                    try { Directory.Delete(tempDir, true); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ExportAndBackupService cleanup/fallback."); }
                 }
             }
 
@@ -606,7 +606,7 @@ public static class CatalogBackupService
             string sPath = Path.Combine(rootDir, "settings.json");
             if (File.Exists(sPath)) AddFileSharedToArchive(sArch, sPath, "settings.json");
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ExportAndBackupService cleanup/fallback."); }
 
         var restoredSummary = new List<string>();
         var bookIdToNewPath = new Dictionary<long, string>();
@@ -663,8 +663,8 @@ public static class CatalogBackupService
                     SqliteConnection.ClearAllPools();
                     string walPath = database.DatabasePath + "-wal";
                     string shmPath = database.DatabasePath + "-shm";
-                    try { if (File.Exists(walPath)) File.Delete(walPath); } catch { }
-                    try { if (File.Exists(shmPath)) File.Delete(shmPath); } catch { }
+                    try { if (File.Exists(walPath)) File.Delete(walPath); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ExportAndBackupService cleanup/fallback."); }
+                    try { if (File.Exists(shmPath)) File.Delete(shmPath); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ExportAndBackupService cleanup/fallback."); }
 
                     dbEntry.ExtractToFile(database.DatabasePath, overwrite: true);
                     restoredSummary.Add("База даних каталогу (bookhub.db)");

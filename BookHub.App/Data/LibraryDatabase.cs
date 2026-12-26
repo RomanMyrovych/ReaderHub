@@ -2326,7 +2326,7 @@ catch
 
 {
 
-try { File.Delete(path); } catch { }
+try { File.Delete(path); } catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, $"Failed to delete cached cover '{path}'."); }
 
 }
 
@@ -2834,7 +2834,7 @@ catch
 
 {
 
-try { File.Delete(path); } catch { }
+try { File.Delete(path); } catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, $"Failed to delete cached cover '{path}'."); }
 
 }
 
@@ -2900,7 +2900,7 @@ public async Task<LibraryHealthReport> GetDetailedHealthReportAsync(bool runDeep
             report.DatabaseFileSizeBytes = new FileInfo(DatabasePath).Length;
         }
     }
-    catch { }
+    catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Warn(ex, "Health check query failed in LibraryDatabase."); }
 
     await using var conn = CreateConnection();
     await conn.OpenAsync();
@@ -2945,7 +2945,7 @@ public async Task<LibraryHealthReport> GetDetailedHealthReportAsync(bool runDeep
         report.OrphanedBookPagesFtsCount = await conn.ExecuteScalarAsync<long>(
             "SELECT COUNT(1) FROM BookPagesFts WHERE CAST(BookId AS INTEGER) NOT IN (SELECT Id FROM Books);");
     }
-    catch { }
+    catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Warn(ex, "Health check query failed in LibraryDatabase."); }
 
 // 1. Missing files, corrupted books and unknown authors
 
@@ -2961,7 +2961,7 @@ public async Task<LibraryHealthReport> GetDetailedHealthReportAsync(bool runDeep
 
         }
 
-        catch { }
+        catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Warn(ex, "Health check query failed in LibraryDatabase."); }
 
 string booksHealthQuery = hasCorruptedReason
 
@@ -3063,7 +3063,7 @@ if (string.IsNullOrWhiteSpace(b.Author) || b.Author.Equals("Невідомий �
 
                 {
 
-                    try { knownCoverPaths.Add(Path.GetFullPath(cp)); } catch { }
+                    try { knownCoverPaths.Add(Path.GetFullPath(cp)); } catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, $"Invalid cover path '{cp}'."); }
 
                 }
 
@@ -3101,7 +3101,7 @@ if (Directory.Exists(CacheDirectory))
 
                     }
 
-                    catch { }
+                    catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Warn(ex, "Health check query failed in LibraryDatabase."); }
 
                 }
 
@@ -3236,7 +3236,7 @@ var coversInDb = (await conn.QueryAsync<string>("SELECT CoverPath FROM Books WHE
 
             {
 
-                try { knownCoverPaths.Add(Path.GetFullPath(cp)); } catch { }
+                try { knownCoverPaths.Add(Path.GetFullPath(cp)); } catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, $"Invalid cover path '{cp}'."); }
 
             }
 
@@ -3278,7 +3278,7 @@ if (Directory.Exists(CacheDirectory))
 
                 }
 
-                catch { }
+                catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Warn(ex, "Health check query failed in LibraryDatabase."); }
 
             }
 

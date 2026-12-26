@@ -403,7 +403,7 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
             {
                 UpdateProgressMetrics();
             }
-            catch { }
+            catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ReaderViewModel fallback."); }
         }
         catch (Exception ex)
         {

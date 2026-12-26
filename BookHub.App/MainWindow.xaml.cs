@@ -122,7 +122,7 @@ foreach (long bookId in _booksOpenedInExternalReader.ToList())
 
         }
 
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainWindow fallback."); }
 
     }
 
@@ -314,13 +314,13 @@ _viewModel.SettingsService.Save();
 
             {
 
-                try { _viewModel.Dispose(); } catch { }
+                try { _viewModel.Dispose(); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainWindow fallback."); }
 
             });
 
         }
 
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainWindow fallback."); }
 
         finally
 
@@ -432,7 +432,7 @@ private void OnOpenReaderRequested(BookRecord book) =>
                                 Dispatcher.InvokeAsync(() => _viewModel.UpdateBookProgressFromReader(updated));
                             }
                         }
-                        catch { }
+                        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainWindow fallback."); }
                     };
                     return;
                 }

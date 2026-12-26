@@ -1153,7 +1153,7 @@ public partial class ReaderWindow : Window
                             UseShellExecute = true
                         });
                     }
-                    catch { }
+                    catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ReaderWindow fallback."); }
                 }
                 else if (link.TargetPage.HasValue)
                 {
@@ -1292,7 +1292,7 @@ public partial class ReaderWindow : Window
                     targetImage = img;
                 }
             }
-            catch { }
+            catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "ReaderWindow fallback."); }
         }
 
         double normX, normY, normW, normH;

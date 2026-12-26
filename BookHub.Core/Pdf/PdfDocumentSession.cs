@@ -82,8 +82,9 @@ public sealed class PdfDocumentSession : IDisposable
                 System.Buffers.ArrayPool<byte>.Shared.Return(temp);
             }
         }
-        catch
+        catch (Exception ex)
         {
+            BookHub.Core.Reliability.AppLogger.Warn(ex, "PdfDocumentSession.ReadBlock failed.");
             return 0;
         }
     }
@@ -400,8 +401,9 @@ public sealed class PdfDocumentSession : IDisposable
 
             return new PdfNormalizedRect(normX, normY, normW, normH);
         }
-        catch
+        catch (Exception ex)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(ex, "PdfDocumentSession.GetPageCropBox fallback to full page.");
             return new PdfNormalizedRect(0, 0, 1.0, 1.0);
         }
     }

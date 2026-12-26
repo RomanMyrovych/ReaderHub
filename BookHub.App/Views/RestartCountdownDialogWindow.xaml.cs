@@ -128,7 +128,7 @@ public partial class RestartCountdownDialogWindow : Window
                 });
             }
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "RestartCountdownDialogWindow fallback."); }
 
         Application.Current?.Shutdown();
     }

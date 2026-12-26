@@ -46,8 +46,9 @@ public sealed class UserSettingsService
                 var loaded = JsonSerializer.Deserialize<UserSettings>(json, JsonOptions);
                 Current = loaded ?? new UserSettings();
             }
-            catch
+            catch (Exception ex)
             {
+                BookHub.Core.Reliability.AppLogger.Error(ex, $"Failed to load UserSettings from '{_settingsFilePath}'; falling back to defaults.");
                 Current = new UserSettings();
             }
 
@@ -64,9 +65,9 @@ public sealed class UserSettingsService
                 string json = JsonSerializer.Serialize(Current, JsonOptions);
                 File.WriteAllText(_settingsFilePath, json, Encoding.UTF8);
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore transient write errors
+                BookHub.Core.Reliability.AppLogger.Warn(ex, $"Failed to save UserSettings to '{_settingsFilePath}'.");
             }
         }
     }

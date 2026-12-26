@@ -162,7 +162,7 @@ if (other != null)
 
                         }
 
-                        catch { }
+                        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "App fallback."); }
 
 // Acquire mutex after eliminating zombie
 
@@ -372,7 +372,7 @@ return;
                 {
                     throw new InvalidOperationException($"Backup inspection mismatch: Valid={inspection.IsValid}, HasDb={inspection.Manifest.HasDatabase}, HasHierarchy={inspection.Manifest.HasHierarchy}, HasBookFiles={inspection.Manifest.HasBookFiles}");
                 }
-                try { System.IO.File.Delete(createdZip); } catch { }
+                try { System.IO.File.Delete(createdZip); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "App fallback."); }
                 DevObservabilityEngine.Instance.RecordIntegrityAudit("SelfAudit_BackupAndRestoreSystem", createdZip, true, $"Verified configurable backup creation & archive inspection (BooksCount={inspection.Manifest.BooksCount}).", "PASSED");
 
                 // 10. Перевірка захисту від TOC-заливки та галюцинацій на Flask-rus-docs.pdf
@@ -660,7 +660,7 @@ mainWin.Closed += (_, _) =>
 
             }
 
-            catch { }
+            catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "App fallback."); }
 
 try
 
@@ -680,7 +680,7 @@ try
 
             }
 
-            catch { }
+            catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "App fallback."); }
 
 try
 
@@ -690,7 +690,7 @@ try
 
             }
 
-            catch { }
+            catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "App fallback."); }
 
 Environment.Exit(0);
 
@@ -740,7 +740,7 @@ if (other != null && other.MainWindowHandle != IntPtr.Zero)
 
         }
 
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "App fallback."); }
 
     }
 
@@ -778,7 +778,7 @@ DiagnosticsDatabaseService.Instance.RecordAnomaly(
 
         }
 
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "App fallback."); }
 
     }
 
@@ -804,7 +804,7 @@ public static void ReleaseSingleInstanceMutex()
 
         }
 
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "App fallback."); }
 
     }
 

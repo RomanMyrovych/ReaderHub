@@ -167,7 +167,7 @@ public sealed class BookConversionService
                             return OperationResult<BookConversionResult>.Success(parsed);
                         }
                     }
-                    catch { }
+                    catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, "BookConversionService cleanup/kill failed."); }
                 }
 
                 if (File.Exists(outputPath))
@@ -196,7 +196,7 @@ public sealed class BookConversionService
                 if (!process.HasExited)
                     process.Kill(entireProcessTree: true);
             }
-            catch { }
+            catch (Exception killEx) { BookHub.Core.Reliability.AppLogger.Debug(killEx, "Failed to kill conversion worker process."); }
 
             return OperationResult<BookConversionResult>.Failure("Конвертацію скасовано користувачем або за таймаутом.");
         }
@@ -207,7 +207,7 @@ public sealed class BookConversionService
                 if (!process.HasExited)
                     process.Kill(entireProcessTree: true);
             }
-            catch { }
+            catch (Exception killEx) { BookHub.Core.Reliability.AppLogger.Debug(killEx, "Failed to kill conversion worker process."); }
 
             return OperationResult<BookConversionResult>.Failure($"Помилка виклику воркера конвертації: {ex.Message}");
         }

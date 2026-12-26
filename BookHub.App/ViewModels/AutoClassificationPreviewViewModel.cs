@@ -425,7 +425,7 @@ public partial class AutoClassificationPreviewViewModel : ObservableObject
         {
             _aiRefinementCts?.Cancel();
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "AutoClassificationPreviewViewModel fallback."); }
     }
 
     public void LoadProposalsIntoStaging(IEnumerable<BookClassificationProposal> proposals)

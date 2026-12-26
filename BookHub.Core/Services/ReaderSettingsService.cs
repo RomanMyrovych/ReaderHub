@@ -183,8 +183,9 @@ public sealed class ReaderSettingsService
                     Save();
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                BookHub.Core.Reliability.AppLogger.Error(ex, $"Failed to load reader settings from '{sourcePath}'; falling back to defaults.");
                 Current = new ReaderStandaloneSettings();
             }
 
@@ -201,9 +202,9 @@ public sealed class ReaderSettingsService
                 string json = JsonSerializer.Serialize(Current, JsonOptions);
                 File.WriteAllText(_settingsFilePath, json, Encoding.UTF8);
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore transient file access errors
+                BookHub.Core.Reliability.AppLogger.Warn(ex, $"Failed to save reader settings to '{_settingsFilePath}'.");
             }
         }
     }
@@ -320,8 +321,9 @@ public sealed class ReaderSettingsService
         {
             return Path.GetFullPath(path.Trim('"', ' '));
         }
-        catch
+        catch (Exception ex)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(ex, $"ReaderSettingsService.NormalizePath failed for '{path}'.");
             return path.Trim('"', ' ');
         }
     }

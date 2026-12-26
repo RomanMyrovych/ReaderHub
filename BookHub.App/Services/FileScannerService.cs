@@ -199,7 +199,7 @@ public async Task ScanAllFoldersAsync(CancellationToken ct = default)
 
             if (IsManagedLibraryEnabled && !string.IsNullOrWhiteSpace(ManagedLibraryPath))
             {
-                try { Directory.CreateDirectory(ManagedLibraryPath); } catch { }
+                try { Directory.CreateDirectory(ManagedLibraryPath); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "FileScannerService filesystem operation failed."); }
 
                 var existingBooks = await _database.GetAllBooksAsync().ConfigureAwait(false);
                 foreach (var eb in existingBooks)
@@ -426,7 +426,7 @@ if (!File.Exists(destPath))
 
                             File.Copy(fullSource, destPath, overwrite: false);
 
-                            try { File.Delete(fullSource); } catch { }
+                            try { File.Delete(fullSource); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "FileScannerService filesystem operation failed."); }
 
                         }
 
@@ -448,7 +448,7 @@ if (!File.Exists(destPath))
 
             {
 
-                try { File.Delete(fullSource); } catch { }
+                try { File.Delete(fullSource); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "FileScannerService filesystem operation failed."); }
 
             }
 

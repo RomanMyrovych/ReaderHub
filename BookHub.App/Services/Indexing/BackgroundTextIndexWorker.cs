@@ -131,7 +131,7 @@ public sealed class BackgroundTextIndexWorker : IDisposable
                         {
                             await _database.ReplaceBookPagesIndexAsync(bookId, [], isDeepIndexed: true, needsOcr: false, CancellationToken.None);
                         }
-                        catch { }
+                        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "BackgroundTextIndexWorker fallback."); }
                         System.Diagnostics.Debug.WriteLine($"[BackgroundTextIndexWorker] Skipped BookId={bookId}: {ex.Message}");
                     }
                     finally
@@ -508,7 +508,7 @@ public sealed class BackgroundTextIndexWorker : IDisposable
             _cts.Cancel();
             _queue.Writer.TryComplete();
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "BackgroundTextIndexWorker fallback."); }
         _cts.Dispose();
     }
 }

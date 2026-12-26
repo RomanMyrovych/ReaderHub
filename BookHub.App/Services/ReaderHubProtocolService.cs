@@ -39,9 +39,9 @@ public static class ReaderHubProtocolService
                 commandKey?.SetValue(string.Empty, $"\"{exePath}\" \"%1\"");
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Non-fatal if blocked by Windows sandbox or permissions
+            BookHub.Core.Reliability.AppLogger.Warn(ex, "Failed to register readerhub:// protocol handler.");
         }
     }
 
@@ -76,8 +76,9 @@ public static class ReaderHubProtocolService
 
             return (hash, id, page);
         }
-        catch
+        catch (Exception ex)
         {
+            BookHub.Core.Reliability.AppLogger.Warn(ex, "Failed to parse readerhub:// protocol URI.");
             return (null, null, null);
         }
     }

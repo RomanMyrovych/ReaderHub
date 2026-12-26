@@ -183,14 +183,16 @@ public static class SafeFileOperations
                     File.Delete(filePath);
                     return true;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    AppLogger.Debug(ex, "SafeFileOperations retry attempt failed.");
                     if (i < MaxRetryAttempts - 1)
                         Thread.Sleep(RetryDelaysMs[i]);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                AppLogger.Warn(ex, "SafeFileOperations operation failed.");
                 return false;
             }
         }
@@ -244,15 +246,15 @@ public static class SafeFileOperations
                             deletedCount++;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Ignore transient file lock
+                    AppLogger.Debug(ex, "SafeFileOperations temp file cleanup skipped (locked).");
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignore directory enumeration error
+            AppLogger.Debug(ex, "SafeFileOperations temp directory enumeration failed.");
         }
 
         return deletedCount;
@@ -282,9 +284,9 @@ public static class SafeFileOperations
                 if (result == 0 && !shf.fAnyOperationsAborted)
                     return true;
             }
-            catch
+            catch (Exception ex)
             {
-                // Fallback to normal delete below
+                AppLogger.Warn(ex, "SafeFileOperations recycle-bin delete failed; falling back to normal delete.");
             }
         }
 

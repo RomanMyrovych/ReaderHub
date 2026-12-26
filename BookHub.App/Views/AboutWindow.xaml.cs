@@ -65,7 +65,7 @@ public partial class AboutWindow : Window
             });
             e.Handled = true;
         }
-        catch { }
+        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "AboutWindow fallback."); }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)

@@ -460,7 +460,7 @@ public partial class WelcomeWizardViewModel : ObservableObject
                                 }
                             }
                         }
-                        catch { }
+                        catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Debug(logEx, "WelcomeWizardViewModel fallback."); }
                     }
                 });
             }
