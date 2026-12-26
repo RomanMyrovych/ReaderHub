@@ -25,6 +25,21 @@ public static partial class BookFormatParser
 {
 
 
+private static string ReadTextElementSafe(XmlReader reader)
+{
+    var sb = new StringBuilder();
+    if (reader.IsEmptyElement) return string.Empty;
+    int depth = reader.Depth;
+    while (reader.Read())
+    {
+        if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.Whitespace)
+            sb.Append(reader.Value);
+        else if (reader.NodeType == XmlNodeType.EndElement && reader.Depth == depth)
+            break;
+    }
+    return sb.ToString().Trim();
+}
+
 public static ParsedBookMetadata ParseFb2(string filePath, string fallbackTitle)
 
     {
@@ -166,37 +181,30 @@ if (localName == "title-info") inTitleInfo = true;
                 }
 
                 else if (inTitleInfo && localName == "author")
-
                 {
-
-                    inAuthor = true;
-
+                    // Read via subtree so adjacent <first-name>/<middle-name>/<last-name>
+                    // are never skipped by XmlReader.ReadElementContentAsString()
                     firstName = middleName = lastName = string.Empty;
+                    using var authorSub = reader.ReadSubtree();
+                    while (authorSub.Read())
+                    {
+                        if (authorSub.NodeType == XmlNodeType.Element)
+                        {
+                            string aTag = authorSub.LocalName;
+                            if (aTag == "first-name")
+                                firstName = ReadTextElementSafe(authorSub);
+                            else if (aTag == "middle-name")
+                                middleName = ReadTextElementSafe(authorSub);
+                            else if (aTag == "last-name")
+                                lastName = ReadTextElementSafe(authorSub);
+                        }
+                    }
 
-                }
-
-                else if (inTitleInfo && inAuthor && localName == "first-name")
-
-                {
-
-                    firstName = reader.ReadElementContentAsString().Trim();
-
-                }
-
-                else if (inTitleInfo && inAuthor && localName == "middle-name")
-
-                {
-
-                    middleName = reader.ReadElementContentAsString().Trim();
-
-                }
-
-                else if (inTitleInfo && inAuthor && localName == "last-name")
-
-                {
-
-                    lastName = reader.ReadElementContentAsString().Trim();
-
+                    string fullName = string.Join(" ", new[] { firstName, middleName, lastName }
+                        .Where(s => !string.IsNullOrWhiteSpace(s)));
+                    if (!string.IsNullOrWhiteSpace(fullName))
+                        authors.Add(fullName);
+                    inAuthor = false;
                 }
 
                 else if (inTitleInfo && localName == "annotation")

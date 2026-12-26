@@ -551,7 +551,18 @@ return;
                 DevObservabilityEngine.Instance.RecordMemorySnapshot("VerifyCompleted");
                 DevObservabilityEngine.Instance.Dispose();
 
-                string verifyMsg = $"[VERIFY_OK] Model={aiStatus.ModelFileName}; BooksInDb={allBooks.Count}; SanitizedRecords={sanitizedCount}; GlobalHybridSearch=OK; AutoClassificationAndTaxonomy=OK; DuplicatesCheckbox=OK; BackupCreateAndInspect=OK; BUG001_Guard=OK; BUG003_Mojibake=OK; BUG004_Dapper=OK; BUG005_Dispatcher=OK; BUG006_OrwellExtractor=OK";
+                // Перевірка наявності pdfium.dll поруч із додатком або через резолвер
+                string localPdfium = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pdfium.dll");
+                bool pdfiumPresent = System.IO.File.Exists(localPdfium);
+                if (!pdfiumPresent)
+                {
+                    throw new System.IO.FileNotFoundException("pdfium.dll is missing from application base directory.", localPdfium);
+                }
+
+                // Перевірка працездатності централізованого логера AppLogger
+                BookHub.Core.Reliability.AppLogger.Info("ReaderHub --verify completed successfully.");
+
+                string verifyMsg = $"[VERIFY_OK] Model={aiStatus.ModelFileName}; BooksInDb={allBooks.Count}; SanitizedRecords={sanitizedCount}; PdfiumDll=OK; AppLogger=OK; GlobalHybridSearch=OK; AutoClassificationAndTaxonomy=OK; DuplicatesCheckbox=OK; BackupCreateAndInspect=OK; BUG001_Guard=OK; BUG003_Mojibake=OK; BUG004_Dapper=OK; BUG005_Dispatcher=OK; BUG006_OrwellExtractor=OK";
                 System.IO.File.WriteAllText(System.IO.Path.Combine(tempDir, "self_audit_report.txt"), verifyMsg);
                 Console.WriteLine(verifyMsg);
                 Shutdown(0);
