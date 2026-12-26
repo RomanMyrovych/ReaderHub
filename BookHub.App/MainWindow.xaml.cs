@@ -30,10 +30,6 @@ public partial class MainWindow : Window
 
     private readonly MainViewModel _viewModel;
 
-    private ReaderWindow? _activeReaderWindow;
-
-    private ReaderViewModel? _activeReaderViewModel;
-
     private readonly HashSet<long> _booksOpenedInExternalReader = [];
 
 public MainWindow()
@@ -437,56 +433,34 @@ private void OnOpenReaderRequested(BookRecord book) =>
                     return;
                 }
             }
-            catch (Exception logEx)
+            catch (Exception launchEx)
             {
-                BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainWindow.xaml.cs catch fallback.");
-                // Fallback to embedded reader window if standalone launch fails
+                BookHub.Core.Reliability.AppLogger.Error(launchEx, $"Failed to launch standalone AllReaderBook.exe for '{book.FilePath}'.");
             }
         }
-
-        if (_activeReaderWindow != null && _activeReaderWindow.IsLoaded && _activeReaderViewModel != null)
+        else
         {
-            await _activeReaderViewModel.OpenBookInNewTabAsync(book);
-            if (_activeReaderViewModel.ActiveTab != null)
+            BookHub.Core.Reliability.AppLogger.Warn($"AllReaderBook.exe not found when opening '{book.FilePath}'.");
+        }
+
+        // Якщо автономний AllReaderBook.exe відсутній або не запустився — явно повідомляємо користувача
+        // і пропонуємо відкрити файл у системному рідері (замість застарілого вбудованого дубліката).
+        bool openExternally = BookHub.App.Services.WpfDialogService.Instance.Confirm(
+            $"Не вдалося запустити автономний рідер AllReaderBook.exe для файлу:\n{book.FilePath}\n\nВідкрити книгу в системній програмі за замовчуванням?",
+            "AllReaderBook недоступний");
+
+        if (openExternally)
+        {
+            try
             {
-                if (!string.IsNullOrWhiteSpace(highlightTerms))
-                {
-                    _activeReaderViewModel.ActiveTab.ActiveHighlightQuery = highlightTerms;
-                    _activeReaderViewModel.ActiveTab.RebuildFormattedDocuments();
-                }
-                if (effectivePage > 0)
-                {
-                    await _activeReaderViewModel.ActiveTab.GoToPageAsync(effectivePage);
-                }
+                Process.Start(new ProcessStartInfo(book.FilePath) { UseShellExecute = true });
             }
-            _activeReaderWindow.Activate();
-            return;
+            catch (Exception extEx)
+            {
+                BookHub.Core.Reliability.AppLogger.Error(extEx, $"Failed to open '{book.FilePath}' with default system application.");
+                BookHub.App.Services.WpfDialogService.Instance.ShowError($"Не вдалося відкрити файл:\n{extEx.Message}", "Помилка відкриття");
+            }
         }
-
-        if (effectivePage > 0)
-        {
-            book.CurrentPage = effectivePage;
-        }
-
-        _activeReaderViewModel = new ReaderViewModel(book, _viewModel.Database, _viewModel.SettingsService);
-        if (_activeReaderViewModel.ActiveTab != null && !string.IsNullOrWhiteSpace(highlightTerms))
-        {
-            _activeReaderViewModel.ActiveTab.ActiveHighlightQuery = highlightTerms;
-        }
-
-        _activeReaderWindow = new ReaderWindow(_activeReaderViewModel, _viewModel.SettingsService, () =>
-        {
-            var readBook = _activeReaderViewModel?.ActiveTab?.Book ?? book;
-            _activeReaderWindow = null;
-            _activeReaderViewModel = null;
-            _viewModel.UpdateBookProgressFromReader(readBook);
-            return Task.CompletedTask;
-        })
-        {
-            Owner = this
-        };
-
-        _activeReaderWindow.Show();
     }
 
 private async void OnOpenSettingsRequested()
