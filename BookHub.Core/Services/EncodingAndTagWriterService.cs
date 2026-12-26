@@ -69,8 +69,9 @@ public static class EncodingAndTagWriterService
                 var enc = Encoding.GetEncoding(declared);
                 return (enc, enc.WebName.ToUpperInvariant());
             }
-            catch
+            catch (Exception logEx)
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "EncodingAndTagWriterService.cs catch fallback.");
                 // Continue heuristic
             }
         }
@@ -100,8 +101,9 @@ public static class EncodingAndTagWriterService
                     bestName = name;
                 }
             }
-            catch
+            catch (Exception logEx)
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "EncodingAndTagWriterService.cs catch fallback.");
                 // Ignore
             }
         }

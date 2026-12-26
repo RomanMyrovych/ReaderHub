@@ -132,9 +132,10 @@ watcher.Created += OnFileCreatedOrRenamed;
 
             }
 
-            catch
+            catch (Exception logEx)
 
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "FileScannerService.cs catch fallback.");
 
                 // Ignore inaccessible directory watcher failure
 
@@ -324,9 +325,10 @@ foreach (var subDir in Directory.EnumerateDirectories(currentDir))
 
             }
 
-            catch
+            catch (Exception logEx)
 
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "FileScannerService.cs catch fallback.");
 
                 // Ignore permission denied on system subfolders
 
@@ -420,13 +422,14 @@ if (!File.Exists(destPath))
 
                         }
 
-                        catch
+                        catch (Exception logEx)
 
                         {
+                            BookHub.Core.Reliability.AppLogger.Debug(logEx, "FileScannerService.cs catch fallback.");
 
                             File.Copy(fullSource, destPath, overwrite: false);
 
-                            try { File.Delete(fullSource); } catch (Exception logEx) { BookHub.Core.Reliability.AppLogger.Warn(logEx, "FileScannerService filesystem operation failed."); }
+                            try { File.Delete(fullSource); } catch (Exception innerLogEx) { BookHub.Core.Reliability.AppLogger.Warn(innerLogEx, "FileScannerService filesystem operation failed."); }
 
                         }
 
@@ -468,9 +471,10 @@ return destPath;
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "FileScannerService.cs catch fallback.");
 
             return sourceFilePath;
 
@@ -727,9 +731,10 @@ private static void SaveOrGenerateCoverImage(string targetPath, byte[]? rawCover
 
             }
 
-            catch
+            catch (Exception logEx)
 
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "FileScannerService.cs catch fallback.");
 
                 // Fallback to procedural cover generator below
 
@@ -749,9 +754,10 @@ private static void SaveOrGenerateCoverImage(string targetPath, byte[]? rawCover
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "FileScannerService.cs catch fallback.");
 
             // Graceful fallback
 
@@ -777,9 +783,10 @@ private void ClearWatchers()
 
             }
 
-            catch
+            catch (Exception logEx)
 
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "FileScannerService.cs catch fallback.");
 
                 // Ignore
 

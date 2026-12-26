@@ -103,8 +103,9 @@ public class ModelLocatorService : IModelLocatorService
             var ggufFiles = Directory.GetFiles(dirPath, "*.gguf");
             return ggufFiles.FirstOrDefault() != null ? Path.GetFullPath(ggufFiles[0]) : null;
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "ModelLocatorService.cs catch fallback.");
             return null;
         }
     }

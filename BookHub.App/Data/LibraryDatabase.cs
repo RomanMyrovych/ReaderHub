@@ -1363,9 +1363,10 @@ result.Add(id);
 
 }
 
-catch
+catch (Exception logEx)
 
 {
+    BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
 
 // Fallback if user typed unbalanced quotes during live typing
 
@@ -1393,9 +1394,10 @@ result.Add(id);
 
 }
 
-catch
+catch (Exception innerLogEx)
 
 {
+    BookHub.Core.Reliability.AppLogger.Debug(innerLogEx, "LibraryDatabase.cs catch fallback.");
 
 // Ignore invalid FTS syntax
 
@@ -1759,9 +1761,10 @@ await tx.CommitAsync();
 
 }
 
-catch
+catch (Exception logEx)
 
 {
+    BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
 
 await tx.RollbackAsync();
 
@@ -1825,9 +1828,10 @@ return true;
 
 }
 
-catch
+catch (Exception logEx)
 
 {
+    BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
 
 return false;
 
@@ -2322,9 +2326,10 @@ Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
 
 }
 
-catch
+catch (Exception logEx)
 
 {
+    BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
 
 try { File.Delete(path); } catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, $"Failed to delete cached cover '{path}'."); }
 
@@ -2830,9 +2835,10 @@ Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
 
 }
 
-catch
+catch (Exception logEx)
 
 {
+    BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
 
 try { File.Delete(path); } catch (Exception ex) { BookHub.Core.Reliability.AppLogger.Debug(ex, $"Failed to delete cached cover '{path}'."); }
 
@@ -2876,9 +2882,10 @@ public async Task ExecuteWalCheckpointPassiveAsync()
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
 
             // Non-critical background maintenance
 
@@ -2932,8 +2939,9 @@ public async Task<LibraryHealthReport> GetDetailedHealthReportAsync(bool runDeep
     {
         report.FtsIndexCount = await conn.ExecuteScalarAsync<long>("SELECT COUNT(1) FROM BooksFts_docsize;");
     }
-    catch
+    catch (Exception logEx)
     {
+        BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
         report.FtsIndexCount = await conn.ExecuteScalarAsync<long>("SELECT COUNT(1) FROM BooksFts;");
     }
 
@@ -3113,9 +3121,10 @@ if (Directory.Exists(CacheDirectory))
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
 
             // Cache scan is non-fatal
 
@@ -4012,8 +4021,9 @@ return (count, bytes);
                 new CommandDefinition(sql, new { FtsQuery = ftsMatchQuery, Limit = Math.Clamp(limit, 1, 150) }, cancellationToken: ct));
             return hits.ToList();
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
             return [];
         }
     }
@@ -4025,8 +4035,9 @@ return (count, bytes);
             await using var conn = CreateConnection();
             return await conn.ExecuteScalarAsync<long>("SELECT COUNT(1) FROM BookPagesFts_docsize;");
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
             return 0;
         }
     }
@@ -4039,8 +4050,9 @@ return (count, bytes);
             await conn.OpenAsync();
             await conn.ExecuteAsync($"PRAGMA incremental_vacuum({Math.Max(50, pages)});");
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LibraryDatabase.cs catch fallback.");
             // Non-fatal storage maintenance
         }
     }

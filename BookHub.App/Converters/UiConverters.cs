@@ -37,8 +37,9 @@ public sealed class CoverPathToBitmapConverter : IValueConverter
             bmp.Freeze();
             return bmp;
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "UiConverters.cs catch fallback.");
             return null;
         }
     }

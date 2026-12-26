@@ -219,8 +219,9 @@ public sealed class OnlineMetadataVerifierService
 
             return string.Join(" ", words.Take(maxWords));
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "OnlineMetadataVerifierService.cs catch fallback.");
             return string.Empty;
         }
     }

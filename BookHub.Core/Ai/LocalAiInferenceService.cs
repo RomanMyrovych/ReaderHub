@@ -99,8 +99,9 @@ public class LocalAiInferenceService : ILocalAiInferenceService
             {
                 size = new FileInfo(path).Length;
             }
-            catch
+            catch (Exception logEx)
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "LocalAiInferenceService.cs catch fallback.");
                 // Ignored
             }
         }
@@ -123,8 +124,9 @@ public class LocalAiInferenceService : ILocalAiInferenceService
             _idleTimer.Stop();
             _idleTimer.Start();
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LocalAiInferenceService.cs catch fallback.");
             // Ignore timer state exceptions
         }
     }
@@ -630,8 +632,9 @@ public class LocalAiInferenceService : ILocalAiInferenceService
 
             return OperationResult<AiResourceLeakDiagnosisResult>.Success(parsed);
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LocalAiInferenceService.cs catch fallback.");
             return OperationResult<AiResourceLeakDiagnosisResult>.Success(new AiResourceLeakDiagnosisResult
             {
                 SuspectedSourceClass = operationName,
@@ -669,8 +672,9 @@ public class LocalAiInferenceService : ILocalAiInferenceService
 
             return OperationResult<AiSessionTriageResult>.Success(parsed);
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LocalAiInferenceService.cs catch fallback.");
             return OperationResult<AiSessionTriageResult>.Success(new AiSessionTriageResult
             {
                 ExecutiveSummary = gen.Value,
@@ -1276,8 +1280,9 @@ public class LocalAiInferenceService : ILocalAiInferenceService
 
             GC.Collect(2, GCCollectionMode.Aggressive, false, false);
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "LocalAiInferenceService.cs catch fallback.");
             // Suppress background unload errors
         }
         finally

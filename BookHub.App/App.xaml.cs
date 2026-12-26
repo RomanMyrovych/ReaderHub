@@ -106,9 +106,10 @@ if (!isInstallerOrHarness)
 
             }
 
-            catch
+            catch (Exception logEx)
 
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "App.xaml.cs catch fallback.");
 
                 hasHandle = true; // In case of sandbox or OS restrictions, never prevent startup
 

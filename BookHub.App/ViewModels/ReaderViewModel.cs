@@ -611,8 +611,9 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
             bmp.Freeze();
             return bmp;
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "ReaderViewModel.cs catch fallback.");
             return null;
         }
     }
@@ -628,8 +629,9 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
             {
                 return _pdfSession.ExtractPageText(pageNumber);
             }
-            catch
+            catch (Exception logEx)
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "ReaderViewModel.cs catch fallback.");
                 return string.Empty;
             }
         }
@@ -880,8 +882,9 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
             }
             return finalBmp;
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "ReaderViewModel.cs catch fallback.");
             return null;
         }
     }
@@ -994,8 +997,9 @@ public partial class DocumentTabViewModel : ObservableObject, IDisposable
                 wbm.Freeze();
                 return (BitmapSource)wbm;
             }
-            catch
+            catch (Exception logEx)
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "ReaderViewModel.cs catch fallback.");
                 return null;
             }
         });

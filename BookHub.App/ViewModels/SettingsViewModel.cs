@@ -321,8 +321,9 @@ public partial class SettingsViewModel : ObservableObject
             DeepIndexStatusText =
                 $"Проіндексовано сторінок/розділів у BookPagesFts: {indexedPages}  •  У черзі індексації: {unindexed.Count} книг  •  Очікують Idle OCR: {ocrPending.Count}";
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "SettingsViewModel.cs catch fallback.");
             LibraryFormatBreakdownText = "Готово до автокласифікації книг.";
             DeepIndexStatusText = "Посторінковий індекс BookPagesFts готовий до роботи.";
         }

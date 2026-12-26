@@ -4809,8 +4809,9 @@ public async Task RefreshDeepIndexingStateAndStartAsync()
             await _deepIndexWorker.ScheduleUnindexedLibraryBooksAsync();
         }
     }
-    catch
+    catch (Exception logEx)
     {
+        BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainViewModel.cs catch fallback.");
         // Non-critical background indexing status update
     }
 }

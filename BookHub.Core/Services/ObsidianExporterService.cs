@@ -59,8 +59,9 @@ public static class ObsidianExporterService
                     string candidate = Path.Combine(rawDir, "Obsidian.exe");
                     if (File.Exists(candidate)) return candidate;
                 }
-                catch
+                catch (Exception logEx)
                 {
+                    BookHub.Core.Reliability.AppLogger.Debug(logEx, "ObsidianExporterService.cs catch fallback.");
                     // Skip invalid PATH entry
                 }
             }

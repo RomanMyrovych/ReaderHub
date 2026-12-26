@@ -323,8 +323,9 @@ public partial class ReaderWindow : Window
                 await _onClosedCallback();
             }
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "ReaderWindow.xaml.cs catch fallback.");
             // Ignore shutdown errors
         }
     }

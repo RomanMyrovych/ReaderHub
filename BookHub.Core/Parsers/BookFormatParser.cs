@@ -329,9 +329,10 @@ if (ext == ".epub" &&
 
                     }
 
-                    catch
+                    catch (Exception logEx)
 
                     {
+                        BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
                         errorMessage = CorruptedOrUnsupportedMsg;
 
@@ -501,9 +502,10 @@ default:
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
             errorMessage = CorruptedOrUnsupportedMsg;
 
@@ -749,9 +751,10 @@ ParsedBookMetadata metadata;
 
             }
 
-            catch
+            catch (Exception logEx)
 
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
                 // Ignore procedural cover rendering error
 
@@ -845,9 +848,10 @@ var (pages, _) = LoadDocumentPaginatedContent(filePath);
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
             return Path.GetFileNameWithoutExtension(filePath);
 
@@ -877,9 +881,10 @@ private static ParsedBookMetadata ParsePdf(string filePath, string fallbackTitle
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
             // Ignore thumbnail error
 
@@ -1004,9 +1009,10 @@ byte[]? coverBytes = null;
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
             // Cover optional
 
@@ -1024,9 +1030,10 @@ int readingOrderCount = 1;
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
             readingOrderCount = EstimatePagesByFileSize(filePath);
 
@@ -1314,9 +1321,10 @@ if (isTargetCover && meta.CoverImageBytes == null)
 
                         }
 
-                        catch
+                        catch (Exception logEx)
 
                         {
+                            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
                             // Invalid base64
 
@@ -1608,9 +1616,10 @@ try
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
             // Navigation optional
 
@@ -2710,9 +2719,10 @@ private static string InferCategoryFromPath(string filePath)
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
             // Ignore
 
@@ -2736,9 +2746,10 @@ private static int EstimatePagesByFileSize(string filePath, int bytesPerPage = 3
 
         }
 
-        catch
+        catch (Exception logEx)
 
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
             return 1;
 
@@ -4170,9 +4181,10 @@ meta.Description = head.Length > 400 ? head[..400].Trim() + "..." : head.Trim();
 
 }
 
-catch
+catch (Exception logEx)
 
 {
+    BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
 meta.PageCount = EstimatePagesByFileSize(filePath, 4096);
 
@@ -4408,9 +4420,10 @@ renderedImagesCount++;
 
 }
 
-catch
+catch (Exception logEx)
 
 {
+    BookHub.Core.Reliability.AppLogger.Debug(logEx, "BookFormatParser.cs catch fallback.");
 
 blocks.Add(RichBlock.Paragraph(new RichInline($"[Сторінка {i + 1}]")));
 

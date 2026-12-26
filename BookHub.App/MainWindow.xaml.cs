@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 using System.IO;
 
@@ -437,8 +437,9 @@ private void OnOpenReaderRequested(BookRecord book) =>
                     return;
                 }
             }
-            catch
+            catch (Exception logEx)
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "MainWindow.xaml.cs catch fallback.");
                 // Fallback to embedded reader window if standalone launch fails
             }
         }

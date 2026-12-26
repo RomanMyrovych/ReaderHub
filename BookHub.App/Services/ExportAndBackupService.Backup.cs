@@ -312,8 +312,9 @@ public static class CatalogBackupService
                     AddFileSharedToArchive(archive, tempDbSnap, "bookhub.db");
                     manifest.HasDatabase = true;
                 }
-                catch
+                catch (Exception logEx)
                 {
+                    BookHub.Core.Reliability.AppLogger.Debug(logEx, "ExportAndBackupService.Backup.cs catch fallback.");
                     // Fallback to direct shared read if BackupDatabase is busy
                     AddFileSharedToArchive(archive, database.DatabasePath, "bookhub.db");
                     manifest.HasDatabase = true;

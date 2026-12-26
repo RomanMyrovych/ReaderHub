@@ -236,8 +236,9 @@ public sealed class OpenLibraryGoogleBooksMetadataPlugin : IMetadataSourcePlugin
                 });
             }
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "OpenLibraryGoogleBooksMetadataPlugin.cs catch fallback.");
             // Помилки окремого провайдера не зупиняють інші провайдери
         }
 
@@ -321,8 +322,9 @@ public sealed class OpenLibraryGoogleBooksMetadataPlugin : IMetadataSourcePlugin
                 MatchReason = "Точний бібліографічний запис за ISBN у Open Library"
             });
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "OpenLibraryGoogleBooksMetadataPlugin.cs catch fallback.");
         }
 
         return list;
@@ -391,8 +393,9 @@ public sealed class OpenLibraryGoogleBooksMetadataPlugin : IMetadataSourcePlugin
                 });
             }
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "OpenLibraryGoogleBooksMetadataPlugin.cs catch fallback.");
         }
 
         return list;
@@ -453,8 +456,9 @@ public sealed class OpenLibraryGoogleBooksMetadataPlugin : IMetadataSourcePlugin
                 MatchReason = "Точний науковий запис за DOI у CrossRef"
             });
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "OpenLibraryGoogleBooksMetadataPlugin.cs catch fallback.");
         }
 
         return list;

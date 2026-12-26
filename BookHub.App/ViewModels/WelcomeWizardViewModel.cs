@@ -479,8 +479,9 @@ public partial class WelcomeWizardViewModel : ObservableObject
             DiscoveredBooksSummaryText =
                 $"Знайдено: PDF: {pdf} • EPUB: {epub} • FB2: {fb2} • DJVU/CBZ: {djvu} • Інші: {docs}  (Всього: {total} книг)";
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "WelcomeWizardViewModel.cs catch fallback.");
             DiscoveredBooksSummaryText = "Готово до сканування та автокласифікації";
         }
     }

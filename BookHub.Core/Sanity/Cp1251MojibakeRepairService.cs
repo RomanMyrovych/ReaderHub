@@ -192,8 +192,9 @@ public static class Cp1251MojibakeRepairService
                 return candidate;
             }
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "Cp1251MojibakeRepairService.cs catch fallback.");
             // Якщо не вдалося, повертаємо оригінал
         }
 

@@ -45,8 +45,9 @@ public sealed class WindowsOcrService
                 .ToList();
             _isOcrSupported = _availableLanguages.Count > 0;
         }
-        catch
+        catch (Exception logEx)
         {
+            BookHub.Core.Reliability.AppLogger.Debug(logEx, "WindowsOcrService.cs catch fallback.");
             _availableLanguages = Array.Empty<OcrLanguageOption>();
             _isOcrSupported = false;
         }

@@ -79,8 +79,9 @@ public sealed class PluginLoadContext : AssemblyLoadContext
                 using var pdbStream = new MemoryStream(pdbBytes, writable: false);
                 return LoadFromStream(dllStream, pdbStream);
             }
-            catch
+            catch (Exception logEx)
             {
+                BookHub.Core.Reliability.AppLogger.Debug(logEx, "PluginLoadContext.cs catch fallback.");
                 dllStream.Position = 0;
             }
         }
