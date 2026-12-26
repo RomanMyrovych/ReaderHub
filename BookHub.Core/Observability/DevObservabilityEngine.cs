@@ -1,3 +1,4 @@
+#if DEV_OBSERVABILITY
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -879,3 +880,120 @@ public sealed class DevObservabilityEngine
         catch { }
     }
 }
+#else
+using System;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using BookHub.Core.Ai;
+
+namespace BookHub.Core.Observability;
+
+/// <summary>
+/// Zero-cost no-op scope compiled when DEV_OBSERVABILITY is not defined (Release builds).
+/// </summary>
+public sealed class ActiveOperationScope : IDisposable
+{
+    public static readonly ActiveOperationScope Empty = new();
+    public long OperationId => 0;
+    public string OperationName => string.Empty;
+    public string? TargetFilePath => null;
+    public double ElapsedMs => 0;
+    public void Dispose() { }
+}
+
+/// <summary>
+/// Zero-cost no-op stub compiled when DEV_OBSERVABILITY is not defined (Release builds).
+/// Ensures Release binaries carry no telemetry database, watchdog timer, or AI autopsy overhead.
+/// </summary>
+public sealed class DevObservabilityEngine : IDisposable
+{
+    public static DevObservabilityEngine Instance { get; } = new();
+
+    public bool IsEnabled { get => false; set { } }
+    public bool IsAiObservabilityEnabled { get => false; set { } }
+    public double SlowThresholdMs { get => 1000.0; set { } }
+    public string LogsDirectory => string.Empty;
+    public long CurrentSessionId => 0;
+    public int PendingAiJobsCount => 0;
+
+    public event Action<string, string, double>? StepProgressUpdated { add { } remove { } }
+    public event Action<FileScanTrace>? SlowFileDetected { add { } remove { } }
+
+    public void PreemptBackgroundAiForUserTask(bool isActive) { }
+    public void EnqueueAiObservabilityJob(Func<CancellationToken, Task> job) { }
+    public Task FlushAiObservabilityQueueAsync(TimeSpan timeout) => Task.CompletedTask;
+
+    public ActiveOperationScope BeginTrackedOperation(
+        string operationName,
+        string? targetFilePath = null,
+        double warnAfterMs = 15000.0,
+        [CallerFilePath] string callerFilePath = "",
+        [CallerLineNumber] int callerLineNumber = 0) => ActiveOperationScope.Empty;
+
+    public void InterceptException(
+        Exception ex,
+        [CallerMemberName] string callerMethod = "",
+        string? filePath = null,
+        bool wasRecovered = true,
+        [CallerFilePath] string callerFilePath = "",
+        [CallerLineNumber] int callerLineNumber = 0) { }
+
+    public void InterceptException(
+        Exception ex,
+        string callerMethod,
+        string? filePath,
+        string recoveryAction,
+        [CallerFilePath] string callerFilePath = "",
+        [CallerLineNumber] int callerLineNumber = 0) { }
+
+    public Task<AiSemanticMetadataAuditResult?> PerformSemanticMetadataAuditAsync(
+        long bookId,
+        string filePath,
+        string? currentTitle,
+        string? currentAuthor,
+        int? currentYear,
+        string? pageTextPreview,
+        Action<string?, string?, int?>? applyCorrectionCallback = null,
+        CancellationToken ct = default) => Task.FromResult<AiSemanticMetadataAuditResult?>(null);
+
+    public void RecordIntegrityAudit(
+        string auditType,
+        string targetPath,
+        bool isPassed,
+        string details,
+        string? metricsJson = null,
+        [CallerMemberName] string callerMethod = "",
+        [CallerFilePath] string callerFilePath = "",
+        [CallerLineNumber] int callerLineNumber = 0) { }
+
+    public void NotifyStepProgress(string fileName, string stepName, double durationMs) { }
+    public void StartScanSession(int totalDiscovered) { }
+    public void RecordFileTrace(FileScanTrace trace, string? author = null, string? title = null, int? year = null, bool hadGarbage = false) { }
+
+    public void RecordAiInference(
+        string filePath,
+        double elapsedMs,
+        bool isSuccess,
+        string? error = null,
+        string? author = null,
+        string? title = null,
+        int? year = null,
+        string? publisher = null,
+        string? isbn = null,
+        string? promptPreview = null,
+        string? outputPreview = null,
+        string? modelName = null,
+        string? taskType = null) { }
+
+    public void RecordAppStartup(double durationMs, bool isFirstRun) { }
+    public void RecordAnomaly(string anomalyType, string severity, string message, string? context = null, double? durationMs = null, string? stackTrace = null) { }
+    public void RecordTesterAction(string actionName, string? targetInfo = null, double? durationMs = null) { }
+    public void RecordMemorySnapshot(string? context = null) { }
+    public void RecordMetadataCorrection(long bookId, string filePath, string? oldTitle, string? newTitle, string? oldAuthor, string? newAuthor, int? oldYear, int? newYear, string source) { }
+    public void RecordMetadataCorrection(string filePath, string? oldVal, string? newVal, string source, string? reason = null, bool isRejectedGarbage = false) { }
+    public Task<AiSessionTriageResult?> GenerateSessionAiTriageAsync(CancellationToken ct = default) => Task.FromResult<AiSessionTriageResult?>(null);
+    public ScanSessionSummary EndScanSession() => new();
+    public void Dispose() { }
+}
+#endif

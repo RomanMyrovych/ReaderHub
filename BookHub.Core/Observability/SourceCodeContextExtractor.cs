@@ -1,3 +1,4 @@
+#if DEV_OBSERVABILITY
 using System;
 using System.IO;
 using System.Linq;
@@ -112,3 +113,4 @@ public static class SourceCodeContextExtractor
         return null;
     }
 }
+#endif

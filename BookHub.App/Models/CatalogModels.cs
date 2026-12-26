@@ -265,7 +265,7 @@ public class UserSettings
 
     // Obsidian integration settings
     public string ObsidianVaultPath { get; set; } = string.Empty;
-    public string ObsidianAppPath { get; set; } = @"E:\Users\Dell\AppData\Local\Programs\Obsidian\Obsidian.exe";
+    public string ObsidianAppPath { get; set; } = string.Empty;
     public string ObsidianNoteTemplate { get; set; } = BookHub.Core.Services.ObsidianExporterService.DefaultTemplate;
     public string ObsidianExportMode { get; set; } = "Append";
 

@@ -8,6 +8,7 @@
     <Nullable>enable</Nullable>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
     <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+    <DefineConstants Condition="'$(Configuration)' == 'Debug'">$(DefineConstants);DEV_OBSERVABILITY</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

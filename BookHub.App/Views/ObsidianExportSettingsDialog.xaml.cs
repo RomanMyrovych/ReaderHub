@@ -60,12 +60,17 @@ public partial class ObsidianExportSettingsDialog : Window
 
     private void BrowseAppPath_Click(object sender, RoutedEventArgs e)
     {
+        string detected = ObsidianExporterService.DetectObsidianExecutablePath(ObsidianAppPathTextBox.Text);
+        string initialDir = !string.IsNullOrWhiteSpace(detected)
+            ? Path.GetDirectoryName(detected) ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
         var dlg = new OpenFileDialog
         {
             Title = "Виберіть виконуваний файл Obsidian",
             Filter = "Obsidian (Obsidian.exe)|Obsidian.exe|Всі файли (*.*)|*.*",
-            InitialDirectory = Directory.Exists(@"E:\Users\Dell\AppData\Local\Programs\Obsidian")
-                ? @"E:\Users\Dell\AppData\Local\Programs\Obsidian"
+            InitialDirectory = Directory.Exists(initialDir)
+                ? initialDir
                 : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
         };
 

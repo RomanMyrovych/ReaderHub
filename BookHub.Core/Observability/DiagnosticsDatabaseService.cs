@@ -1,3 +1,4 @@
+#if DEV_OBSERVABILITY
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -1231,3 +1232,27 @@ public sealed class DiagnosticsDatabaseService
         }
     }
 }
+#else
+using System;
+
+namespace BookHub.Core.Observability;
+
+/// <summary>
+/// Zero-cost no-op stub compiled when DEV_OBSERVABILITY is not defined (Release builds).
+/// </summary>
+public sealed class DiagnosticsDatabaseService
+{
+    public static DiagnosticsDatabaseService Instance { get; } = new();
+    public string DatabasePath => string.Empty;
+    public long CurrentSessionId => 0;
+
+    public void RecordAnomaly(
+        string anomalyType,
+        string severity,
+        string message,
+        string? context = null,
+        double? durationMs = null,
+        string? stackTrace = null,
+        long sessionId = 0) { }
+}
+#endif

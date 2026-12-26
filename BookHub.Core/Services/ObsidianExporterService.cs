@@ -25,9 +25,10 @@ public static class ObsidianExporterService
 
     public static readonly string[] KnownObsidianPaths =
     [
-        @"E:\Users\Dell\AppData\Local\Programs\Obsidian\Obsidian.exe",
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Obsidian\Obsidian.exe"),
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Obsidian\Obsidian.exe")
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Obsidian\Obsidian.exe"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Obsidian\Obsidian.exe"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Obsidian\Obsidian.exe")
     ];
 
     public static string DetectObsidianExecutablePath(string? preferredPath = null)
@@ -44,7 +45,25 @@ public static class ObsidianExporterService
 
         foreach (var path in KnownObsidianPaths)
         {
-            if (File.Exists(path)) return path;
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path)) return path;
+        }
+
+        // Пошук у системному PATH
+        string? envPath = Environment.GetEnvironmentVariable("PATH");
+        if (!string.IsNullOrWhiteSpace(envPath))
+        {
+            foreach (string rawDir in envPath.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                try
+                {
+                    string candidate = Path.Combine(rawDir, "Obsidian.exe");
+                    if (File.Exists(candidate)) return candidate;
+                }
+                catch
+                {
+                    // Skip invalid PATH entry
+                }
+            }
         }
 
         return string.Empty;
