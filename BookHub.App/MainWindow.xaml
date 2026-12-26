@@ -12,7 +12,7 @@
 
         xmlns:models="clr-namespace:BookHub.Core.Models;assembly=BookHub.Core"
 
-        xmlns:catalogModels="clr-namespace:BookHub.Core.Models"
+        xmlns:catalogModels="clr-namespace:BookHub.Core.Models;assembly=BookHub.Core"
         xmlns:views="clr-namespace:BookHub.App.Views"
 
         mc:Ignorable="d"

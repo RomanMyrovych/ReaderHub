@@ -2451,6 +2451,144 @@ Now = DateTime.Now.ToString("O")
 
 }
 
+public static (long BookId, int CurrentPage, int TotalPages, double ReadingProgress, DateTime? LastOpenedAt)? TryReadProgressSnapshot(
+    string dbPath,
+    string filePath,
+    long bookId = 0)
+{
+    if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath) || (string.IsNullOrWhiteSpace(filePath) && bookId <= 0))
+        return null;
+
+    try
+    {
+        using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly;Cache=Shared;Default Timeout=2");
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        if (bookId > 0)
+        {
+            cmd.CommandText = """
+                SELECT Id, CurrentPage, PageCount, ReadingProgress, LastOpenedAt
+                FROM Books
+                WHERE Id = @Id OR FilePath = @FilePath COLLATE NOCASE
+                LIMIT 1;
+                """;
+            cmd.Parameters.AddWithValue("@Id", bookId);
+            cmd.Parameters.AddWithValue("@FilePath", filePath);
+        }
+        else
+        {
+            cmd.CommandText = """
+                SELECT Id, CurrentPage, PageCount, ReadingProgress, LastOpenedAt
+                FROM Books
+                WHERE FilePath = @FilePath COLLATE NOCASE
+                LIMIT 1;
+                """;
+            cmd.Parameters.AddWithValue("@FilePath", filePath);
+        }
+
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+
+        long id = reader.IsDBNull(0) ? 0 : reader.GetInt64(0);
+        int currentPage = reader.IsDBNull(1) ? 1 : Math.Max(1, reader.GetInt32(1));
+        int totalPages = reader.IsDBNull(2) ? 1 : Math.Max(1, reader.GetInt32(2));
+        double progress = reader.IsDBNull(3) ? 0.0 : reader.GetDouble(3);
+        DateTime? lastOpenedAt = null;
+        if (!reader.IsDBNull(4))
+        {
+            string rawDate = reader.GetString(4);
+            if (DateTime.TryParse(rawDate, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime parsed))
+            {
+                lastOpenedAt = parsed;
+            }
+        }
+
+        return (id, currentPage, totalPages, progress, lastOpenedAt);
+    }
+    catch (Exception ex)
+    {
+        BookHub.Core.Reliability.AppLogger.Warn(ex, $"LibraryDatabase.TryReadProgressSnapshot failed for '{filePath}' (BookId={bookId})");
+        return null;
+    }
+}
+
+public static void TryWriteProgressSnapshot(
+    string dbPath,
+    string filePath,
+    long bookId,
+    int currentPage,
+    int totalPages,
+    DateTime lastOpenedAt)
+{
+    if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath) || (string.IsNullOrWhiteSpace(filePath) && bookId <= 0))
+        return;
+
+    try
+    {
+        int safeTotal = Math.Max(1, totalPages);
+        int safePage = Math.Clamp(currentPage, 1, safeTotal);
+        double progress = Math.Clamp(Math.Round((double)safePage / safeTotal * 100.0, 1), 0, 100);
+
+        using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Cache=Shared;Default Timeout=3");
+        conn.Open();
+
+        using (var pragma = conn.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA busy_timeout = 3000;";
+            pragma.ExecuteNonQuery();
+        }
+
+        using var cmd = conn.CreateCommand();
+        if (bookId > 0)
+        {
+            cmd.CommandText = """
+                UPDATE Books
+                SET CurrentPage = @CurrentPage,
+                    PageCount = CASE WHEN @TotalPages > 1 THEN @TotalPages ELSE PageCount END,
+                    ReadingProgress = @Progress,
+                    Status = CASE
+                        WHEN @TotalPages > 1 AND @CurrentPage >= @TotalPages THEN 2
+                        WHEN @CurrentPage > 1 AND Status = 0 THEN 1
+                        ELSE Status
+                    END,
+                    LastOpenedAt = @Now
+                WHERE Id = @Id OR FilePath = @FilePath COLLATE NOCASE;
+                """;
+            cmd.Parameters.AddWithValue("@Id", bookId);
+            cmd.Parameters.AddWithValue("@FilePath", filePath);
+        }
+        else
+        {
+            cmd.CommandText = """
+                UPDATE Books
+                SET CurrentPage = @CurrentPage,
+                    PageCount = CASE WHEN @TotalPages > 1 THEN @TotalPages ELSE PageCount END,
+                    ReadingProgress = @Progress,
+                    Status = CASE
+                        WHEN @TotalPages > 1 AND @CurrentPage >= @TotalPages THEN 2
+                        WHEN @CurrentPage > 1 AND Status = 0 THEN 1
+                        ELSE Status
+                    END,
+                    LastOpenedAt = @Now
+                WHERE FilePath = @FilePath COLLATE NOCASE;
+                """;
+            cmd.Parameters.AddWithValue("@FilePath", filePath);
+        }
+
+        cmd.Parameters.AddWithValue("@CurrentPage", safePage);
+        cmd.Parameters.AddWithValue("@TotalPages", totalPages);
+        cmd.Parameters.AddWithValue("@Progress", progress);
+        cmd.Parameters.AddWithValue("@Now", lastOpenedAt.ToString("O"));
+        cmd.ExecuteNonQuery();
+    }
+    catch (Exception ex)
+    {
+        BookHub.Core.Reliability.AppLogger.Warn(ex, $"LibraryDatabase.TryWriteProgressSnapshot failed for '{filePath}' (BookId={bookId}, Page={currentPage})");
+    }
+}
+
 public async Task UpdateBookStatusAsync(long bookId, ReadingStatus status)
 
 {
